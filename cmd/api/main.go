@@ -46,7 +46,11 @@ func main() {
 		os.Exit(1)
 	}
 
-	app := bootstrap.SetupApp(cfg, db, log)
+	app, err := bootstrap.SetupApp(cfg, db, log)
+	if err != nil {
+		log.ErrorContext(ctx, "failed to initialize application", slog.Any("error", err))
+		os.Exit(1)
+	}
 
 	app.Hooks().OnPreShutdown(func() error {
 		log.Info("shutdown signal received, draining in-flight requests")
