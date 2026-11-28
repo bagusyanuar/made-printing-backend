@@ -2,10 +2,10 @@
 	migrate-create migrate-up migrate-down migrate-fresh migrate-version migrate-force \
 	graph-update
 
-# Load .env file if present
+# Load .env file if present (must NOT use leading TAB in GNU Make 3.81)
 ifneq (,$(wildcard .env))
-	include .env
-	export
+    include .env
+    export
 endif
 
 # Database connection URL for golang-migrate
@@ -23,7 +23,7 @@ N ?= $(n)
 VERSION ?= $(version)
 
 help: ## Display available make commands
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 
 dev: ## Run application with live reloading (Air)
 	@air
