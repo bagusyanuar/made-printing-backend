@@ -46,6 +46,18 @@ func (h *OrderHandler) List(c fiber.Ctx) error {
     }
 
     meta := response.NewMeta(params.Page, params.PerPage, total)
-    return response.SuccessWithMeta(c, fiber.StatusOK, "", orders, meta)
+    return response.SuccessWithMeta(c, fiber.StatusOK, "orders retrieved successfully", orders, meta)
 }
 ```
+
+## 4. Standard Message Conventions
+
+Use consistent, lowercase English messages across all modules:
+
+*   **List items (`GET /<resources>`):** `"<resources> retrieved successfully"` (e.g. `"users retrieved successfully"`, `"orders retrieved successfully"`)
+*   **Lookup (`GET /<resources>/lookup`):** `"<resource> lookup retrieved successfully"` (e.g. `"user lookup retrieved successfully"`)
+*   **Single item (`GET /<resources>/:id`):** `"<resource> retrieved successfully"` (e.g. `"user retrieved successfully"`, `"order retrieved successfully"`)
+*   **Create (`POST /<resources>`):** `"<resource> created successfully"`
+*   **Update (`PUT /<resources>/:id`):** `"<resource> updated successfully"`
+*   **Action / Sub-resource update (`PATCH /<resources>/:id/<action>`):** `"<resource> <action> updated successfully"` (e.g. `"user status updated successfully"`)
+*   **Delete (`DELETE /<resources>/:id`):** `"<resource> deleted successfully"`
