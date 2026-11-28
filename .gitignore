@@ -10,10 +10,12 @@ Thumbs.db
 # Go build & test artifacts
 bin/
 dist/
+tmp/
 *.exe
 *.test
 *.out
 coverage.out
+build-errors.log
 
 # Graphify local knowledge graph & machine-specific MCP config
 graphify-out/
