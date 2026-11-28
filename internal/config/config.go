@@ -11,6 +11,12 @@ import (
 	"github.com/spf13/viper"
 )
 
+const (
+	EnvLocal       = "local"
+	EnvDevelopment = "development"
+	EnvProduction  = "production"
+)
+
 // Config holds application configuration loaded from .env files and environment variables.
 type Config struct {
 	// Application
@@ -46,16 +52,18 @@ type Config struct {
 	OTelTraceSampleRate float64 `mapstructure:"OTEL_TRACE_SAMPLE_RATE"`
 
 	// Authentication & JWT (RS256)
-	JWTPrivateKeyPath         string        `mapstructure:"JWT_PRIVATE_KEY_PATH"`
-	JWTPublicKeyPath          string        `mapstructure:"JWT_PUBLIC_KEY_PATH"`
-	JWTIssuer                 string        `mapstructure:"JWT_ISSUER"`
-	JWTAudience               string        `mapstructure:"JWT_AUDIENCE"`
-	JWTExpiration             time.Duration `mapstructure:"JWT_EXPIRATION"`
-	JWTRefreshExpiration      time.Duration `mapstructure:"JWT_REFRESH_EXPIRATION"`
-	RefreshTokenCookieName    string        `mapstructure:"REFRESH_TOKEN_COOKIE_NAME"`
-	RefreshTokenCookieSecure  bool          `mapstructure:"REFRESH_TOKEN_COOKIE_SECURE"`
-	AuthMaxLoginAttempts      int           `mapstructure:"AUTH_MAX_LOGIN_ATTEMPTS"`
-	AuthLockoutDuration       time.Duration `mapstructure:"AUTH_LOCKOUT_DURATION"`
+	JWTPrivateKeyPath             string        `mapstructure:"JWT_PRIVATE_KEY_PATH"`
+	JWTPublicKeyPath              string        `mapstructure:"JWT_PUBLIC_KEY_PATH"`
+	JWTIssuer                     string        `mapstructure:"JWT_ISSUER"`
+	JWTAudience                   string        `mapstructure:"JWT_AUDIENCE"`
+	JWTExpiration                 time.Duration `mapstructure:"JWT_EXPIRATION"`
+	JWTRefreshExpiration          time.Duration `mapstructure:"JWT_REFRESH_EXPIRATION"`
+	RefreshTokenCookieName        string        `mapstructure:"REFRESH_TOKEN_COOKIE_NAME"`
+	RefreshTokenCookieSecure      bool          `mapstructure:"REFRESH_TOKEN_COOKIE_SECURE"`
+	RefreshTokenCookieSameSite    string        `mapstructure:"REFRESH_TOKEN_COOKIE_SAMESITE"`
+	RefreshTokenCookiePartitioned bool          `mapstructure:"REFRESH_TOKEN_COOKIE_PARTITIONED"`
+	AuthMaxLoginAttempts          int           `mapstructure:"AUTH_MAX_LOGIN_ATTEMPTS"`
+	AuthLockoutDuration           time.Duration `mapstructure:"AUTH_LOCKOUT_DURATION"`
 
 	// CORS
 	CORSAllowedOrigins []string `mapstructure:"CORS_ALLOWED_ORIGINS"`
@@ -97,9 +105,53 @@ func Load(searchPaths ...string) (*Config, error) {
 	return &cfg, nil
 }
 
+// IsLocal reports whether AppEnv is set to local.
+func (c *Config) IsLocal() bool {
+	return strings.EqualFold(strings.TrimSpace(c.AppEnv), EnvLocal)
+}
+
+// IsDevelopment reports whether AppEnv is set to development.
+func (c *Config) IsDevelopment() bool {
+	return strings.EqualFold(strings.TrimSpace(c.AppEnv), EnvDevelopment)
+}
+
 // IsProduction reports whether AppEnv is set to production.
 func (c *Config) IsProduction() bool {
-	return strings.EqualFold(strings.TrimSpace(c.AppEnv), "production")
+	return strings.EqualFold(strings.TrimSpace(c.AppEnv), EnvProduction)
+}
+
+// IsHTTPS reports whether the runtime environment serves traffic over HTTPS (development or production).
+func (c *Config) IsHTTPS() bool {
+	return c.IsDevelopment() || c.IsProduction()
+}
+
+// CookieSecure returns whether refresh token cookies should set the Secure attribute.
+func (c *Config) CookieSecure() bool {
+	return c.RefreshTokenCookieSecure || c.IsHTTPS()
+}
+
+// CookieSameSite returns the normalized SameSite cookie attribute ("Lax", "Strict", or "None").
+// Browsers reject SameSite=None over plain HTTP, so it falls back to "Lax" when CookieSecure is false.
+func (c *Config) CookieSameSite() string {
+	switch strings.ToLower(strings.TrimSpace(c.RefreshTokenCookieSameSite)) {
+	case "strict":
+		return "Strict"
+	case "none":
+		if c.CookieSecure() {
+			return "None"
+		}
+		return "Lax"
+	default:
+		return "Lax"
+	}
+}
+
+// CookiePartitioned reports whether the refresh token cookie should set CHIPS Partitioned=true.
+func (c *Config) CookiePartitioned() bool {
+	if !c.CookieSecure() {
+		return false
+	}
+	return c.RefreshTokenCookiePartitioned || strings.EqualFold(c.CookieSameSite(), "None")
 }
 
 // Address returns the HTTP listen address in ":port" format.
@@ -129,7 +181,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("APP_NAME", "made-printing-backend")
 	v.SetDefault("APP_VERSION", "0.1.0")
 	v.SetDefault("APP_PORT", "8080")
-	v.SetDefault("APP_ENV", "development")
+	v.SetDefault("APP_ENV", EnvLocal)
 
 	v.SetDefault("DB_HOST", "localhost")
 	v.SetDefault("DB_PORT", 5432)
@@ -162,6 +214,8 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("JWT_REFRESH_EXPIRATION", "168h")
 	v.SetDefault("REFRESH_TOKEN_COOKIE_NAME", "refresh_token")
 	v.SetDefault("REFRESH_TOKEN_COOKIE_SECURE", false)
+	v.SetDefault("REFRESH_TOKEN_COOKIE_SAMESITE", "Lax")
+	v.SetDefault("REFRESH_TOKEN_COOKIE_PARTITIONED", false)
 	v.SetDefault("AUTH_MAX_LOGIN_ATTEMPTS", 5)
 	v.SetDefault("AUTH_LOCKOUT_DURATION", "15m")
 
@@ -169,6 +223,7 @@ func setDefaults(v *viper.Viper) {
 }
 
 func normalize(cfg *Config, v *viper.Viper) {
+	cfg.AppEnv = strings.ToLower(strings.TrimSpace(cfg.AppEnv))
 	cfg.OTelEndpoint = strings.TrimRight(strings.TrimSpace(cfg.OTelEndpoint), "/")
 
 	if corsStr := v.GetString("CORS_ALLOWED_ORIGINS"); corsStr != "" && len(cfg.CORSAllowedOrigins) <= 1 {

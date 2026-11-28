@@ -26,6 +26,12 @@ func TestLoad_Defaults(t *testing.T) {
 	if cfg.AppPort != "8080" {
 		t.Errorf("expected AppPort=8080, got %q", cfg.AppPort)
 	}
+	if !cfg.IsLocal() || cfg.IsHTTPS() || cfg.IsProduction() {
+		t.Errorf("unexpected default env flags for AppEnv=%q", cfg.AppEnv)
+	}
+	if cfg.CookieSecure() || cfg.CookieSameSite() != "Lax" || cfg.CookiePartitioned() {
+		t.Errorf("unexpected local cookie settings: secure=%v sameSite=%q partitioned=%v", cfg.CookieSecure(), cfg.CookieSameSite(), cfg.CookiePartitioned())
+	}
 	if cfg.DBHost != "localhost" || cfg.DBPort != 5432 {
 		t.Errorf("unexpected DB defaults: host=%q port=%d", cfg.DBHost, cfg.DBPort)
 	}
@@ -34,9 +40,6 @@ func TestLoad_Defaults(t *testing.T) {
 	}
 	if cfg.JWTExpiration != 8*time.Hour {
 		t.Errorf("expected JWTExpiration=8h, got %v", cfg.JWTExpiration)
-	}
-	if cfg.IsProduction() {
-		t.Error("expected IsProduction()=false in default development env")
 	}
 }
 
@@ -53,6 +56,7 @@ DB_PASSWORD=secret
 OTEL_ENABLED=true
 OTEL_EXPORTER_OTLP_ENDPOINT=http://openobserve:5080/
 OTEL_ORG=made_printing
+REFRESH_TOKEN_COOKIE_SAMESITE=None
 CORS_ALLOWED_ORIGINS=https://pos.madeprinting.id, https://admin.madeprinting.id
 `
 	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(envContent), 0o600); err != nil {
@@ -70,8 +74,11 @@ CORS_ALLOWED_ORIGINS=https://pos.madeprinting.id, https://admin.madeprinting.id
 	if cfg.Address() != ":9090" {
 		t.Errorf("expected Address=:9090, got %q", cfg.Address())
 	}
-	if !cfg.IsProduction() {
-		t.Error("expected IsProduction()=true")
+	if !cfg.IsProduction() || !cfg.IsHTTPS() || cfg.IsLocal() {
+		t.Errorf("unexpected env flags for production: %q", cfg.AppEnv)
+	}
+	if !cfg.CookieSecure() || cfg.CookieSameSite() != "None" || !cfg.CookiePartitioned() {
+		t.Errorf("unexpected production cross-site cookie settings: secure=%v sameSite=%q partitioned=%v", cfg.CookieSecure(), cfg.CookieSameSite(), cfg.CookiePartitioned())
 	}
 	if cfg.DBPort != 5433 || cfg.DBName != "printing_prod" {
 		t.Errorf("unexpected DB config: port=%d name=%q", cfg.DBPort, cfg.DBName)
@@ -81,6 +88,18 @@ CORS_ALLOWED_ORIGINS=https://pos.madeprinting.id, https://admin.madeprinting.id
 	}
 	if len(cfg.CORSAllowedOrigins) != 2 || cfg.CORSAllowedOrigins[0] != "https://pos.madeprinting.id" || cfg.CORSAllowedOrigins[1] != "https://admin.madeprinting.id" {
 		t.Errorf("unexpected CORSAllowedOrigins: %v", cfg.CORSAllowedOrigins)
+	}
+}
+
+func TestConfig_EnvironmentCookieMatrix(t *testing.T) {
+	localCross := &config.Config{AppEnv: "local", RefreshTokenCookieSameSite: "None"}
+	if localCross.CookieSecure() || localCross.CookieSameSite() != "Lax" || localCross.CookiePartitioned() {
+		t.Errorf("local HTTP must downgrade SameSite=None to Lax without Secure/Partitioned")
+	}
+
+	devHTTPS := &config.Config{AppEnv: "development", RefreshTokenCookieSameSite: "Lax"}
+	if !devHTTPS.IsDevelopment() || !devHTTPS.IsHTTPS() || !devHTTPS.CookieSecure() || devHTTPS.CookieSameSite() != "Lax" || devHTTPS.CookiePartitioned() {
+		t.Errorf("unexpected development HTTPS cookie settings: secure=%v sameSite=%q partitioned=%v", devHTTPS.CookieSecure(), devHTTPS.CookieSameSite(), devHTTPS.CookiePartitioned())
 	}
 }
 
