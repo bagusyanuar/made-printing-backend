@@ -19,7 +19,7 @@ func TestSetupApp_BaseEndpoints(t *testing.T) {
 		AppEnv:     "test",
 	}
 
-	app := bootstrap.SetupApp(cfg)
+	app := bootstrap.SetupApp(cfg, nil, nil)
 
 	tests := []struct {
 		name         string
@@ -35,6 +35,11 @@ func TestSetupApp_BaseEndpoints(t *testing.T) {
 			name:         "Liveness Probe",
 			url:          "/health/live",
 			expectedCode: http.StatusOK,
+		},
+		{
+			name:         "Readiness Probe Without DB",
+			url:          "/health/ready",
+			expectedCode: http.StatusServiceUnavailable,
 		},
 	}
 
