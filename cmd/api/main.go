@@ -37,7 +37,16 @@ func main() {
 		slog.Int("cors_origins_count", len(cfg.CORSAllowedOrigins)),
 	)
 
-	app := bootstrap.SetupApp(cfg)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	db, err := config.ConnectDatabase(ctx, cfg, log)
+	if err != nil {
+		log.ErrorContext(ctx, "failed to initialize database", slog.Any("error", err))
+		os.Exit(1)
+	}
+
+	app := bootstrap.SetupApp(cfg, db, log)
 
 	app.Hooks().OnPreShutdown(func() error {
 		log.Info("shutdown signal received, draining in-flight requests")
@@ -47,11 +56,15 @@ func main() {
 		if shutdownErr != nil {
 			log.Error("graceful shutdown finished with error", slog.Any("error", shutdownErr))
 		}
+		if sqlDB, dbErr := db.DB(); dbErr == nil {
+			if closeErr := sqlDB.Close(); closeErr != nil {
+				log.Error("failed to close database connection", slog.Any("error", closeErr))
+			} else {
+				log.Info("database connection closed")
+			}
+		}
 		return nil
 	})
-
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 
 	log.Info("starting HTTP server",
 		slog.String("address", cfg.Address()),
