@@ -9,12 +9,13 @@ import (
 	"github.com/bagusyanuar/made-printing-backend/internal/modules/user/delivery"
 	"github.com/bagusyanuar/made-printing-backend/internal/modules/user/infrastructure"
 	"github.com/bagusyanuar/made-printing-backend/internal/modules/user/usecase"
+	"github.com/bagusyanuar/made-printing-backend/pkg/jwt"
 	"github.com/bagusyanuar/made-printing-backend/pkg/trx"
 )
 
 // Register wires the user module dependencies and mounts its HTTP routes.
-func Register(router fiber.Router, db *gorm.DB, txManager trx.Manager, log *slog.Logger) {
+func Register(router fiber.Router, db *gorm.DB, jwtManager *jwt.Manager, txManager trx.Manager, log *slog.Logger) {
 	repo := infrastructure.NewUserRepository(db)
 	uc := usecase.NewUserUsecase(repo, txManager, log)
-	delivery.RegisterUserRoutes(router, uc, log)
+	delivery.RegisterUserRoutes(router, uc, jwtManager, log)
 }

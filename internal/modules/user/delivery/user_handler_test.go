@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
@@ -17,6 +18,7 @@ import (
 	"github.com/bagusyanuar/made-printing-backend/internal/modules/user/delivery"
 	"github.com/bagusyanuar/made-printing-backend/internal/modules/user/domain"
 	"github.com/bagusyanuar/made-printing-backend/internal/modules/user/usecase"
+	"github.com/bagusyanuar/made-printing-backend/pkg/jwt"
 	"github.com/bagusyanuar/made-printing-backend/pkg/ptr"
 )
 
@@ -87,11 +89,32 @@ func (m *mockUserUsecase) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
-func setupHandlerApp(uc usecase.UserUsecase) *fiber.App {
+func setupHandlerApp(t *testing.T, uc usecase.UserUsecase) (*fiber.App, string) {
+	t.Helper()
+
+	priv, pub, err := jwt.GenerateRSAKeyPair(2048)
+	require.NoError(t, err)
+
+	jwtManager := jwt.NewRSAManager(priv, pub, "made-printing-test", "made-printing-test")
+	token, err := jwtManager.GenerateToken(jwt.TokenPayload{
+		UserID:   uuid.NewString(),
+		Name:     "Admin",
+		Duration: time.Hour,
+	})
+	require.NoError(t, err)
+
 	app := fiber.New()
 	v1 := app.Group("/api/v1")
-	delivery.RegisterUserRoutes(v1, uc, slog.New(slog.DiscardHandler))
-	return app
+	delivery.RegisterUserRoutes(v1, uc, jwtManager, slog.New(slog.DiscardHandler))
+	return app, token
+}
+
+func TestUserHandler_RequiresAuth(t *testing.T) {
+	app, _ := setupHandlerApp(t, &mockUserUsecase{})
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/users", nil)
+	resp, err := app.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
 }
 
 func TestUserHandler_ListAndLookup(t *testing.T) {
@@ -107,9 +130,10 @@ func TestUserHandler_ListAndLookup(t *testing.T) {
 				}, 1, nil
 			},
 		}
-		app := setupHandlerApp(uc)
+		app, token := setupHandlerApp(t, uc)
 
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/users?page=1&per_page=10", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
 		resp, err := app.Test(req)
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
@@ -129,9 +153,10 @@ func TestUserHandler_ListAndLookup(t *testing.T) {
 				}, 1, nil
 			},
 		}
-		app := setupHandlerApp(uc)
+		app, token := setupHandlerApp(t, uc)
 
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/users/lookup", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
 		resp, err := app.Test(req)
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
@@ -146,16 +171,18 @@ func TestUserHandler_GetByID(t *testing.T) {
 	validID := uuid.NewString()
 
 	t.Run("invalid uuid", func(t *testing.T) {
-		app := setupHandlerApp(&mockUserUsecase{})
+		app, token := setupHandlerApp(t, &mockUserUsecase{})
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/users/not-a-uuid", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
 		resp, err := app.Test(req)
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	})
 
 	t.Run("not found", func(t *testing.T) {
-		app := setupHandlerApp(&mockUserUsecase{})
+		app, token := setupHandlerApp(t, &mockUserUsecase{})
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/users/"+validID, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
 		resp, err := app.Test(req)
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
@@ -167,8 +194,9 @@ func TestUserHandler_GetByID(t *testing.T) {
 				return &usecase.UserResponse{ID: id, Username: "designer1", Status: domain.StatusActive}, nil
 			},
 		}
-		app := setupHandlerApp(uc)
+		app, token := setupHandlerApp(t, uc)
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/users/"+validID, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
 		resp, err := app.Test(req)
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
@@ -190,7 +218,7 @@ func TestUserHandler_Create(t *testing.T) {
 				}, nil
 			},
 		}
-		app := setupHandlerApp(uc)
+		app, token := setupHandlerApp(t, uc)
 
 		payload, _ := json.Marshal(delivery.CreateUserRequest{
 			Username: "kasir1",
@@ -198,6 +226,7 @@ func TestUserHandler_Create(t *testing.T) {
 		})
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/users", bytes.NewReader(payload))
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
 
 		resp, err := app.Test(req)
 		require.NoError(t, err)
@@ -205,7 +234,7 @@ func TestUserHandler_Create(t *testing.T) {
 	})
 
 	t.Run("validation error returns 422", func(t *testing.T) {
-		app := setupHandlerApp(&mockUserUsecase{})
+		app, token := setupHandlerApp(t, &mockUserUsecase{})
 
 		payload, _ := json.Marshal(map[string]any{
 			"username": "ab",
@@ -213,6 +242,7 @@ func TestUserHandler_Create(t *testing.T) {
 		})
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/users", bytes.NewReader(payload))
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
 
 		resp, err := app.Test(req)
 		require.NoError(t, err)
@@ -225,7 +255,7 @@ func TestUserHandler_Create(t *testing.T) {
 				return nil, domain.ErrUsernameAlreadyExists
 			},
 		}
-		app := setupHandlerApp(uc)
+		app, token := setupHandlerApp(t, uc)
 
 		payload, _ := json.Marshal(delivery.CreateUserRequest{
 			Username: "kasir1",
@@ -233,6 +263,7 @@ func TestUserHandler_Create(t *testing.T) {
 		})
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/users", bytes.NewReader(payload))
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
 
 		resp, err := app.Test(req)
 		require.NoError(t, err)
@@ -249,11 +280,12 @@ func TestUserHandler_UpdateStatusPasswordDelete(t *testing.T) {
 				return &usecase.UserResponse{ID: id, Username: *input.Username, Status: domain.StatusActive}, nil
 			},
 		}
-		app := setupHandlerApp(uc)
+		app, token := setupHandlerApp(t, uc)
 
 		payload, _ := json.Marshal(map[string]any{"username": "kasir_baru"})
 		req := httptest.NewRequest(http.MethodPut, "/api/v1/users/"+validID, bytes.NewReader(payload))
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
 
 		resp, err := app.Test(req)
 		require.NoError(t, err)
@@ -266,11 +298,12 @@ func TestUserHandler_UpdateStatusPasswordDelete(t *testing.T) {
 				return &usecase.UserResponse{ID: id, Username: "kasir1", Status: status}, nil
 			},
 		}
-		app := setupHandlerApp(uc)
+		app, token := setupHandlerApp(t, uc)
 
 		payload, _ := json.Marshal(delivery.UpdateUserStatusRequest{Status: "INACTIVE"})
 		req := httptest.NewRequest(http.MethodPatch, "/api/v1/users/"+validID+"/status", bytes.NewReader(payload))
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
 
 		resp, err := app.Test(req)
 		require.NoError(t, err)
@@ -278,11 +311,12 @@ func TestUserHandler_UpdateStatusPasswordDelete(t *testing.T) {
 	})
 
 	t.Run("change password", func(t *testing.T) {
-		app := setupHandlerApp(&mockUserUsecase{})
+		app, token := setupHandlerApp(t, &mockUserUsecase{})
 
 		payload, _ := json.Marshal(delivery.ChangePasswordRequest{NewPassword: "NewPassword123!"})
 		req := httptest.NewRequest(http.MethodPut, "/api/v1/users/"+validID+"/password", bytes.NewReader(payload))
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
 
 		resp, err := app.Test(req)
 		require.NoError(t, err)
@@ -290,8 +324,9 @@ func TestUserHandler_UpdateStatusPasswordDelete(t *testing.T) {
 	})
 
 	t.Run("delete user", func(t *testing.T) {
-		app := setupHandlerApp(&mockUserUsecase{})
+		app, token := setupHandlerApp(t, &mockUserUsecase{})
 		req := httptest.NewRequest(http.MethodDelete, "/api/v1/users/"+validID, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
 
 		resp, err := app.Test(req)
 		require.NoError(t, err)

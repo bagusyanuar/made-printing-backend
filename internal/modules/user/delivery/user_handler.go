@@ -8,8 +8,10 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 
+	"github.com/bagusyanuar/made-printing-backend/internal/middleware"
 	"github.com/bagusyanuar/made-printing-backend/internal/modules/user/domain"
 	"github.com/bagusyanuar/made-printing-backend/internal/modules/user/usecase"
+	"github.com/bagusyanuar/made-printing-backend/pkg/jwt"
 	"github.com/bagusyanuar/made-printing-backend/pkg/ptr"
 	"github.com/bagusyanuar/made-printing-backend/pkg/response"
 )
@@ -20,14 +22,14 @@ type UserHandler struct {
 	log *slog.Logger
 }
 
-// RegisterUserRoutes mounts user endpoints to the Fiber router.
-func RegisterUserRoutes(router fiber.Router, uc usecase.UserUsecase, log *slog.Logger) *UserHandler {
+// RegisterUserRoutes mounts protected user endpoints to the Fiber router.
+func RegisterUserRoutes(router fiber.Router, uc usecase.UserUsecase, jwtManager *jwt.Manager, log *slog.Logger) *UserHandler {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
 	h := &UserHandler{uc: uc, log: log}
 
-	userGroup := router.Group("/users")
+	userGroup := router.Group("/users", middleware.Auth(jwtManager))
 	userGroup.Get("", h.List)
 	userGroup.Get("/lookup", h.GetLookup)
 	userGroup.Post("", h.Create)
