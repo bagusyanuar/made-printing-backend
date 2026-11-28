@@ -16,10 +16,11 @@ func TestSetupApp_BaseEndpoints(t *testing.T) {
 	cfg := &config.Config{
 		AppName:    "made-printing-backend",
 		AppVersion: "0.1.0",
-		AppEnv:     "test",
+		AppEnv:     "local",
 	}
 
-	app := bootstrap.SetupApp(cfg, nil, nil)
+	app, err := bootstrap.SetupApp(cfg, nil, nil)
+	require.NoError(t, err)
 
 	tests := []struct {
 		name         string
@@ -51,4 +52,15 @@ func TestSetupApp_BaseEndpoints(t *testing.T) {
 			assert.Equal(t, tc.expectedCode, resp.StatusCode)
 		})
 	}
+}
+
+func TestSetupApp_ProductionRequiresJWTKeys(t *testing.T) {
+	cfg := &config.Config{
+		AppName:    "made-printing-backend",
+		AppVersion: "0.1.0",
+		AppEnv:     "production",
+	}
+
+	_, err := bootstrap.SetupApp(cfg, nil, nil)
+	require.Error(t, err)
 }
