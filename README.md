@@ -19,14 +19,23 @@ Backend **Digital Printing ERP** dan **offline-first POS** (single-tenant) yang 
 
 ```text
 ├── .agents/                  # Rules, skills, workflows, dan workspace plugin Antigravity
-├── docs/planning/            # Dokumen perencanaan arsitektur & stack
+├── cmd/api/                  # HTTP server entry point (config, slog, graceful shutdown)
+├── docs/
+│   ├── legacy/               # Referensi schema, endpoint, dan aturan bisnis legacy
+│   └── planning/             # Dokumen perencanaan arsitektur & stack
+├── internal/
+│   ├── bootstrap/            # Setup Fiber v3, global middlewares, dan base routes
+│   └── config/               # Viper .env & environment variable config loader
 ├── pkg/                      # Shared utilities (contextutil, gormscope, jwt, limiter, money, password, ptr, response, strutil, trx, validator)
+├── .air.toml                 # Konfigurasi live reload (Air)
+├── .env.example              # Template environment variables
 ├── AGENTS.md                 # Panduan Clean Architecture & DDD untuk AI agent
+├── Makefile                  # Shortcut command (dev, run, test, migrate, swag, graphify)
 ├── go.mod
 └── go.sum
 ```
 
-> **Catatan:** Layer aplikasi (`cmd/`, `internal/`, `migrations/`) sedang dibangun bertahap mengikuti arsitektur Clean Architecture + DDD di [`AGENTS.md`](./AGENTS.md) dan [`docs/planning/stack.md`](./docs/planning/stack.md).
+> **Catatan:** Modul bisnis (`internal/modules/`), `internal/telemetry/`, dan `migrations/` sedang dibangun bertahap mengikuti arsitektur Clean Architecture + DDD di [`AGENTS.md`](./AGENTS.md) dan [`docs/planning/stack.md`](./docs/planning/stack.md).
 
 ---
 
@@ -36,22 +45,40 @@ Backend **Digital Printing ERP** dan **offline-first POS** (single-tenant) yang 
 
 - **Go** `1.26.5` atau lebih baru
 - **uv** (untuk menjalankan `graphify` CLI dan MCP server)
+- **Air** (`github.com/air-verse/air`, opsional untuk live reload saat development)
+- **golang-migrate** (`migrate` CLI, untuk menjalankan SQL migrations)
 - **PostgreSQL**, **PowerSync Service**, dan **OpenObserve** (dikelola lokal oleh developer)
 
-### 2. Clone & Install Dependencies
+### 2. Clone, Konfigurasi `.env`, & Install Dependencies
 
 ```bash
 git clone <repo-url>
 cd made-printing-backend
+cp .env.example .env
 go mod download
 ```
 
-### 3. Verifikasi Package & Test
+Sesuaikan nilai di `.env` (port, koneksi PostgreSQL, OTel, CORS) sesuai environment lokal kamu.
+
+### 3. Menjalankan Server
 
 ```bash
-go test -race ./...
-go build ./...
-go vet ./...
+# Dengan live reload (Air, konfigurasi di .air.toml)
+make dev
+
+# Atau jalankan langsung tanpa Air
+make run
+```
+
+Cek endpoint liveness probe di `http://localhost:8080/health/live` (sesuai `APP_PORT` di `.env`).
+
+### 4. Verifikasi & Shortcut Makefile
+
+```bash
+make test     # Jalankan seluruh unit test dengan race detector
+make vet      # Jalankan go vet
+make build    # Build binary ke bin/server
+make help     # Lihat semua shortcut (migrate-*, swag, lint, graph-update, dll)
 ```
 
 ---
