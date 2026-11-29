@@ -59,6 +59,7 @@ Whenever writing, refactoring, or generating code in this repository:
 - [api-docs-generator](.agents/skills/api-docs-generator/SKILL.md): OpenAPI / Swagger annotations and generation.
 - [go-security-audit](.agents/skills/go-security-audit/SKILL.md): OWASP API security checklist and log sanitization.
 - [observability-health](.agents/skills/observability-health/SKILL.md): OpenTelemetry (OpenObserve) and liveness/readiness probes.
+- [concurrency-locking](.agents/skills/concurrency-locking/SKILL.md): PostgreSQL advisory locks, `FOR UPDATE` row locking, and deadlock prevention for race-prone mutations.
 
 ## Rules Index
 
