@@ -19,8 +19,13 @@ Menjalankan migrasi v2 langsung di atas DB legacy akan menimbulkan konflik karen
 1. **Siapkan DB baru (`made_printing_v2`):**
    - Jalankan `make migrate-up` untuk membentuk seluruh tabel, constraint, dan index v2.
    - Jalankan `make seed` untuk mengisi `permissions`, default `roles` (`OWNER`, `ADMIN`, `FINANCE`, `CASHIER`, `DESIGNER`, `PRODUCTION`), dan `customer_levels` (`End User`, `Reseller`).
-2. **Jalankan Go CLI ETL (`cmd/migrate-legacy`)** yang membaca dari `LEGACY_DB_URL` (read-only) dan menulis secara **idempotent** (`ON CONFLICT DO NOTHING`) ke `TARGET_DB_URL`.
-3. **Pertahankan seluruh `UUID` primary key** dari DB legacy agar relasi historis transaksi lama tetap 100% utuh.
+2. **Pengambilan Data Production (`pg_dump` → `pg_restore`, tanpa app cloner/sync live):**
+   - Dump DB production legacy secara konsisten menggunakan `pg_dump -Fc` (via SSH tunnel / `docker exec`) lalu restore ke DB staging/clone (`pg_restore --no-owner --no-acl`).
+   - Tidak perlu membuat app cloner atau live sync dua arah; jika ada perubahan skema/logic selama development, cukup perbarui migrasi v2 dan mapping di `cmd/migrate-legacy`.
+3. **Jalankan Go CLI ETL (`cmd/migrate-legacy`)** yang membaca dari `LEGACY_DB_URL` (DB clone/read-only) dan menulis secara **idempotent** (`ON CONFLICT DO NOTHING`) ke `TARGET_DB_URL`.
+4. **Pertahankan seluruh `UUID` primary key** dari DB legacy agar relasi historis transaksi lama tetap 100% utuh.
+5. **Cutover Sekali Jalan (Maintenance Window):**
+   - Saat hari-H, hentikan sementara transaksi write di app legacy → ambil dump final → jalankan `cmd/migrate-legacy` → verifikasi checklist → arahkan traffic ke backend v2.
 
 ---
 
