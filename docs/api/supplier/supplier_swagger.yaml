@@ -1,0 +1,539 @@
+basePath: /api/v1
+definitions:
+  delivery.CreateSupplierRequest:
+    properties:
+      address:
+        maxLength: 1000
+        type: string
+      contact_name:
+        maxLength: 255
+        type: string
+      email:
+        maxLength: 100
+        type: string
+      id:
+        type: string
+      name:
+        maxLength: 255
+        minLength: 2
+        type: string
+      phone:
+        maxLength: 50
+        type: string
+      sequence:
+        minimum: 1
+        type: integer
+    required:
+    - name
+    type: object
+  delivery.ReorderSupplierItemRequest:
+    properties:
+      id:
+        type: string
+      sequence:
+        minimum: 1
+        type: integer
+    required:
+    - id
+    type: object
+  delivery.ReorderSuppliersRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/delivery.ReorderSupplierItemRequest'
+        minItems: 1
+        type: array
+    required:
+    - items
+    type: object
+  delivery.SetSupplierSequenceRequest:
+    properties:
+      sequence:
+        minimum: 1
+        type: integer
+    type: object
+  delivery.UpdateSupplierRequest:
+    properties:
+      address:
+        maxLength: 1000
+        type: string
+      contact_name:
+        maxLength: 255
+        type: string
+      email:
+        maxLength: 100
+        type: string
+      name:
+        maxLength: 255
+        minLength: 2
+        type: string
+      phone:
+        maxLength: 50
+        type: string
+      sequence:
+        minimum: 1
+        type: integer
+    type: object
+  domain.SupplierLookup:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      sequence:
+        type: integer
+    type: object
+  response.Error:
+    properties:
+      code:
+        type: string
+      details: {}
+      message:
+        type: string
+    type: object
+  response.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/response.Error'
+      success:
+        example: false
+        type: boolean
+    type: object
+  response.PaginatedMeta:
+    properties:
+      pagination:
+        $ref: '#/definitions/response.PaginationMeta'
+    type: object
+  response.PaginatedResponse:
+    properties:
+      data: {}
+      message:
+        example: items retrieved successfully
+        type: string
+      meta:
+        $ref: '#/definitions/response.PaginatedMeta'
+      success:
+        example: true
+        type: boolean
+    type: object
+  response.PaginationMeta:
+    properties:
+      page:
+        type: integer
+      per_page:
+        type: integer
+      total_data:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  response.SuccessResponse:
+    properties:
+      data: {}
+      message:
+        example: operation completed successfully
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  usecase.SupplierResponse:
+    properties:
+      address:
+        type: string
+      contact_name:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+      sequence:
+        type: integer
+      updated_at:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: Digital Printing ERP & Offline-First POS Backend built with Go, Fiber
+    v3, GORM, OpenTelemetry, and PowerSync.
+  license:
+    name: Proprietary
+  title: Made Printing ERP & POS API
+  version: "1.0.0"
+paths:
+  /suppliers:
+    get:
+      description: Get a paginated list of suppliers ordered by sequence and name
+      parameters:
+      - default: 1
+        description: Page number (default 1)
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page (default 20, max 100)
+        in: query
+        name: per_page
+        type: integer
+      - description: Search by name, contact_name, phone, or email
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.PaginatedResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/usecase.SupplierResponse'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List suppliers
+      tags:
+      - suppliers
+    post:
+      consumes:
+      - application/json
+      description: Create a new supplier
+      parameters:
+      - description: Create Supplier Payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/delivery.CreateSupplierRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/usecase.SupplierResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create supplier
+      tags:
+      - suppliers
+  /suppliers/{id}:
+    delete:
+      description: Soft-delete a supplier by UUID (resets sequence to 0 and shifts
+        remaining items)
+      parameters:
+      - description: Supplier UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.SuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete supplier
+      tags:
+      - suppliers
+    get:
+      description: Get details of a supplier by UUID
+      parameters:
+      - description: Supplier UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/usecase.SupplierResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get supplier by ID
+      tags:
+      - suppliers
+    put:
+      consumes:
+      - application/json
+      description: Modify an existing supplier
+      parameters:
+      - description: Supplier UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update Supplier Payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/delivery.UpdateSupplierRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/usecase.SupplierResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update supplier
+      tags:
+      - suppliers
+  /suppliers/{id}/sequence:
+    patch:
+      consumes:
+      - application/json
+      description: Move a supplier to a target sequence and auto-shift surrounding
+        suppliers atomically
+      parameters:
+      - description: Supplier UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Target Sequence Payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/delivery.SetSupplierSequenceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/usecase.SupplierResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Move supplier sequence
+      tags:
+      - suppliers
+  /suppliers/lookup:
+    get:
+      description: Get lightweight PII-free supplier references ordered by sequence
+        and name for UI dropdowns
+      parameters:
+      - default: 1
+        description: Page number (default 1)
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page (default 20, max 100)
+        in: query
+        name: per_page
+        type: integer
+      - description: Search by supplier name
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.PaginatedResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.SupplierLookup'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Supplier lookup
+      tags:
+      - suppliers
+  /suppliers/reorder:
+    put:
+      consumes:
+      - application/json
+      description: Bulk update sequence order of suppliers in a single atomic transaction
+      parameters:
+      - description: Reorder Payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/delivery.ReorderSuppliersRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.SuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Reorder suppliers
+      tags:
+      - suppliers
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and your JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
