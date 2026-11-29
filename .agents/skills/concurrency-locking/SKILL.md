@@ -58,6 +58,7 @@ Keep advisory lock keys unique across modules to avoid unintended cross-module b
 | Key (`int64`) | Scope | Owner Module |
 | :--- | :--- | :--- |
 | `100003` | `categories.sequence` mutations | `internal/modules/category` |
+| `100004` | `suppliers.sequence` mutations | `internal/modules/supplier` |
 
 When adding a new advisory lock in another module, pick the next unused key and register it in this table.
 
