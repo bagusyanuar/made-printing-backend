@@ -3,15 +3,21 @@ package bootstrap
 import (
 	"context"
 	"crypto/rsa"
+	"encoding/json"
 	"fmt"
+	"html"
+	"io/fs"
 	"log/slog"
 	"os"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"gorm.io/gorm"
 
+	apidocs "github.com/bagusyanuar/made-printing-backend/docs/api"
 	"github.com/bagusyanuar/made-printing-backend/internal/config"
 	"github.com/bagusyanuar/made-printing-backend/internal/middleware"
 	authmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/auth"
@@ -35,6 +41,9 @@ func SetupApp(cfg *config.Config, db *gorm.DB, log *slog.Logger) (*fiber.App, er
 	})
 
 	app.Use(recover.New())
+	if cfg.OTelEnabled {
+		app.Use(middleware.OTel(cfg.OTelServiceName, log))
+	}
 	app.Use(middleware.CORS(cfg.CORSAllowedOrigins))
 
 	app.Get("/", func(c fiber.Ctx) error {
@@ -77,6 +86,10 @@ func SetupApp(cfg *config.Config, db *gorm.DB, log *slog.Logger) (*fiber.App, er
 		})
 	})
 
+	if !cfg.IsProduction() {
+		registerDocsRoutes(app, cfg.AppName)
+	}
+
 	jwtManager, err := initJWTManager(cfg, log)
 	if err != nil {
 		return nil, err
@@ -92,6 +105,74 @@ func SetupApp(cfg *config.Config, db *gorm.DB, log *slog.Logger) (*fiber.App, er
 	}
 
 	return app, nil
+}
+
+type scalarSource struct {
+	Title string `json:"title"`
+	URL   string `json:"url"`
+}
+
+func registerDocsRoutes(app *fiber.App, appName string) {
+	matches, _ := fs.Glob(apidocs.Specs, "*/*_swagger.json")
+	sort.Strings(matches)
+
+	specsByDomain := make(map[string][]byte, len(matches))
+	sources := make([]scalarSource, 0, len(matches))
+	for _, match := range matches {
+		parts := strings.SplitN(match, "/", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		domainName := parts[0]
+		data, err := fs.ReadFile(apidocs.Specs, match)
+		if err != nil {
+			continue
+		}
+		specsByDomain[domainName] = data
+		sources = append(sources, scalarSource{
+			Title: strings.ToUpper(domainName[:1]) + domainName[1:],
+			URL:   fmt.Sprintf("/docs/specs/%s.json", domainName),
+		})
+	}
+
+	app.Get("/docs/specs/:file", func(c fiber.Ctx) error {
+		domainName := strings.TrimSuffix(c.Params("file"), ".json")
+		data, ok := specsByDomain[domainName]
+		if !ok {
+			return response.Fail(c, fiber.StatusNotFound, "DOCS_NOT_FOUND", "openapi specification not found")
+		}
+		c.Set(fiber.HeaderContentType, fiber.MIMEApplicationJSONCharsetUTF8)
+		return c.Send(data)
+	})
+
+	sourcesJSON, err := json.Marshal(sources)
+	if err != nil {
+		sourcesJSON = []byte("[]")
+	}
+
+	scalarHTML := fmt.Sprintf(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>%s - API Reference</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+    <script>
+      Scalar.createApiReference('#app', {
+        sources: %s,
+        persistAuth: true
+      })
+    </script>
+  </body>
+</html>`, html.EscapeString(appName), string(sourcesJSON))
+
+	app.Get("/docs", func(c fiber.Ctx) error {
+		c.Set(fiber.HeaderContentType, fiber.MIMETextHTMLCharsetUTF8)
+		return c.SendString(scalarHTML)
+	})
 }
 
 func initJWTManager(cfg *config.Config, log *slog.Logger) (*jwt.Manager, error) {

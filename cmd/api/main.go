@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -13,8 +12,21 @@ import (
 
 	"github.com/bagusyanuar/made-printing-backend/internal/bootstrap"
 	"github.com/bagusyanuar/made-printing-backend/internal/config"
+	"github.com/bagusyanuar/made-printing-backend/internal/telemetry"
 )
 
+// @title           Made Printing ERP & POS API
+// @version         1.0
+// @description     Digital Printing ERP & Offline-First POS Backend built with Go, Fiber v3, GORM, OpenTelemetry, and PowerSync.
+// @license.name    Proprietary
+
+// @host            localhost:8080
+// @BasePath        /api/v1
+
+// @securityDefinitions.apikey  BearerAuth
+// @in                          header
+// @name                        Authorization
+// @description                 Type "Bearer" followed by a space and your JWT token.
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
@@ -22,8 +34,22 @@ func main() {
 		os.Exit(1)
 	}
 
-	log := initLogger(cfg)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	otelProviders, otelErr := telemetry.Init(ctx, cfg)
+	log := telemetry.NewLogger(cfg, otelProviders)
 	slog.SetDefault(log)
+
+	if otelErr != nil {
+		log.Warn("failed to initialize OpenTelemetry; continuing without OTLP export", slog.Any("error", otelErr))
+	} else if cfg.OTelEnabled {
+		log.Info("OpenTelemetry initialized",
+			slog.String("otel_service_name", cfg.OTelServiceName),
+			slog.String("otel_endpoint", cfg.OTelEndpoint),
+			slog.String("otel_org", cfg.OTelOrg),
+		)
+	}
 
 	log.Info("configuration loaded",
 		slog.String("app_name", cfg.AppName),
@@ -36,9 +62,6 @@ func main() {
 		slog.Bool("otel_enabled", cfg.OTelEnabled),
 		slog.Int("cors_origins_count", len(cfg.CORSAllowedOrigins)),
 	)
-
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 
 	db, err := config.ConnectDatabase(ctx, cfg, log)
 	if err != nil {
@@ -67,6 +90,13 @@ func main() {
 				log.Info("database connection closed")
 			}
 		}
+		if otelProviders != nil {
+			flushCtx, flushCancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer flushCancel()
+			if otelErr := otelProviders.Shutdown(flushCtx); otelErr != nil {
+				log.Warn("failed to flush OpenTelemetry providers", slog.Any("error", otelErr))
+			}
+		}
 		return nil
 	})
 
@@ -84,24 +114,4 @@ func main() {
 	}
 
 	log.Info("server shut down gracefully")
-}
-
-func initLogger(cfg *config.Config) *slog.Logger {
-	var level slog.Level
-	switch strings.ToLower(strings.TrimSpace(cfg.LogLevel)) {
-	case "debug":
-		level = slog.LevelDebug
-	case "warn", "warning":
-		level = slog.LevelWarn
-	case "error":
-		level = slog.LevelError
-	default:
-		level = slog.LevelInfo
-	}
-
-	opts := &slog.HandlerOptions{Level: level}
-	if strings.EqualFold(strings.TrimSpace(cfg.LogFormat), "text") {
-		return slog.New(slog.NewTextHandler(os.Stdout, opts))
-	}
-	return slog.New(slog.NewJSONHandler(os.Stdout, opts))
 }
