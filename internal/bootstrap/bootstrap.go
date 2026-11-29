@@ -20,6 +20,7 @@ import (
 	apidocs "github.com/bagusyanuar/made-printing-backend/docs/api"
 	"github.com/bagusyanuar/made-printing-backend/internal/config"
 	"github.com/bagusyanuar/made-printing-backend/internal/middleware"
+	attributemodule "github.com/bagusyanuar/made-printing-backend/internal/modules/attribute"
 	authmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/auth"
 	categorymodule "github.com/bagusyanuar/made-printing-backend/internal/modules/category"
 	rbacmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/rbac"
@@ -110,6 +111,7 @@ func SetupApp(cfg *config.Config, db *gorm.DB, log *slog.Logger) (*fiber.App, er
 		categorymodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
 		resellermodule.Register(v1, db, jwtManager, rbacCache, log)
 		suppliermodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
+		attributemodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
 	}
 
 	return app, nil
