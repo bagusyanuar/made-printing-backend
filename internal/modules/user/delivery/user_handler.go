@@ -42,7 +42,20 @@ func RegisterUserRoutes(router fiber.Router, uc usecase.UserUsecase, jwtManager 
 	return h
 }
 
-// List returns paginated users filtered by optional status and search query.
+// List godoc
+// @Summary      List users
+// @Description  Get a paginated list of users filtered by optional status and search query
+// @Tags         users
+// @Produce      json
+// @Security     BearerAuth
+// @Param        page      query     int     false  "Page number (default 1)"                  default(1)
+// @Param        per_page  query     int     false  "Items per page (default 20, max 100)"     default(20)
+// @Param        status    query     string  false  "Filter by status (ACTIVE, INACTIVE, SUSPENDED)"
+// @Param        search    query     string  false  "Search by username, name, or email"
+// @Success      200       {object}  response.PaginatedResponse{data=[]usecase.UserResponse}
+// @Failure      401       {object}  response.ErrorResponse
+// @Failure      500       {object}  response.ErrorResponse
+// @Router       /users [get]
 func (h *UserHandler) List(c fiber.Ctx) error {
 	params := response.ParsePagination(c)
 	filter := parseUserFilter(c)
@@ -56,7 +69,19 @@ func (h *UserHandler) List(c fiber.Ctx) error {
 	return response.SuccessWithMeta(c, fiber.StatusOK, "users retrieved successfully", users, meta)
 }
 
-// GetLookup returns lightweight active user references for UI comboboxes and dropdowns.
+// GetLookup godoc
+// @Summary      User lookup
+// @Description  Get lightweight active user references for UI comboboxes and dropdowns
+// @Tags         users
+// @Produce      json
+// @Security     BearerAuth
+// @Param        page      query     int     false  "Page number (default 1)"                  default(1)
+// @Param        per_page  query     int     false  "Items per page (default 20, max 100)"     default(20)
+// @Param        search    query     string  false  "Search by username or name"
+// @Success      200       {object}  response.PaginatedResponse{data=[]domain.UserLookup}
+// @Failure      401       {object}  response.ErrorResponse
+// @Failure      500       {object}  response.ErrorResponse
+// @Router       /users/lookup [get]
 func (h *UserHandler) GetLookup(c fiber.Ctx) error {
 	params := response.ParsePagination(c)
 	filter := parseUserFilter(c)
@@ -70,7 +95,18 @@ func (h *UserHandler) GetLookup(c fiber.Ctx) error {
 	return response.SuccessWithMeta(c, fiber.StatusOK, "user lookup retrieved successfully", lookups, meta)
 }
 
-// GetByID returns details of a user by UUID.
+// GetByID godoc
+// @Summary      Get user by ID
+// @Description  Get details of a user by UUID
+// @Tags         users
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id   path      string  true  "User UUID"
+// @Success      200  {object}  response.SuccessResponse{data=usecase.UserResponse}
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      401  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Router       /users/{id} [get]
 func (h *UserHandler) GetByID(c fiber.Ctx) error {
 	id, ok := parseUUIDParam(c, "id")
 	if !ok {
@@ -85,7 +121,20 @@ func (h *UserHandler) GetByID(c fiber.Ctx) error {
 	return response.Success(c, fiber.StatusOK, "user retrieved successfully", user)
 }
 
-// Create inserts a new user account.
+// Create godoc
+// @Summary      Create user
+// @Description  Create a new user account
+// @Tags         users
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request  body      CreateUserRequest  true  "Create User Payload"
+// @Success      201      {object}  response.SuccessResponse{data=usecase.UserResponse}
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      401      {object}  response.ErrorResponse
+// @Failure      409      {object}  response.ErrorResponse
+// @Failure      422      {object}  response.ErrorResponse
+// @Router       /users [post]
 func (h *UserHandler) Create(c fiber.Ctx) error {
 	var req CreateUserRequest
 	if err := c.Bind().Body(&req); err != nil {
@@ -112,7 +161,22 @@ func (h *UserHandler) Create(c fiber.Ctx) error {
 	return response.Success(c, fiber.StatusCreated, "user created successfully", user)
 }
 
-// Update modifies profile attributes of an existing user.
+// Update godoc
+// @Summary      Update user
+// @Description  Modify profile attributes of an existing user
+// @Tags         users
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id       path      string             true  "User UUID"
+// @Param        request  body      UpdateUserRequest  true  "Update User Payload"
+// @Success      200      {object}  response.SuccessResponse{data=usecase.UserResponse}
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      401      {object}  response.ErrorResponse
+// @Failure      404      {object}  response.ErrorResponse
+// @Failure      409      {object}  response.ErrorResponse
+// @Failure      422      {object}  response.ErrorResponse
+// @Router       /users/{id} [put]
 func (h *UserHandler) Update(c fiber.Ctx) error {
 	id, ok := parseUUIDParam(c, "id")
 	if !ok {
@@ -142,7 +206,21 @@ func (h *UserHandler) Update(c fiber.Ctx) error {
 	return response.Success(c, fiber.StatusOK, "user updated successfully", user)
 }
 
-// UpdateStatus updates a user's active status.
+// UpdateStatus godoc
+// @Summary      Update user status
+// @Description  Update a user's active status (ACTIVE, INACTIVE, SUSPENDED)
+// @Tags         users
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id       path      string                   true  "User UUID"
+// @Param        request  body      UpdateUserStatusRequest  true  "Update Status Payload"
+// @Success      200      {object}  response.SuccessResponse{data=usecase.UserResponse}
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      401      {object}  response.ErrorResponse
+// @Failure      404      {object}  response.ErrorResponse
+// @Failure      422      {object}  response.ErrorResponse
+// @Router       /users/{id}/status [patch]
 func (h *UserHandler) UpdateStatus(c fiber.Ctx) error {
 	id, ok := parseUUIDParam(c, "id")
 	if !ok {
@@ -166,7 +244,21 @@ func (h *UserHandler) UpdateStatus(c fiber.Ctx) error {
 	return response.Success(c, fiber.StatusOK, "user status updated successfully", user)
 }
 
-// ChangePassword updates a user's password.
+// ChangePassword godoc
+// @Summary      Reset user password
+// @Description  Update a user's password by UUID
+// @Tags         users
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id       path      string                 true  "User UUID"
+// @Param        request  body      ChangePasswordRequest  true  "Change Password Payload"
+// @Success      200      {object}  response.SuccessResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      401      {object}  response.ErrorResponse
+// @Failure      404      {object}  response.ErrorResponse
+// @Failure      422      {object}  response.ErrorResponse
+// @Router       /users/{id}/password [put]
 func (h *UserHandler) ChangePassword(c fiber.Ctx) error {
 	id, ok := parseUUIDParam(c, "id")
 	if !ok {
@@ -189,7 +281,18 @@ func (h *UserHandler) ChangePassword(c fiber.Ctx) error {
 	return response.Success(c, fiber.StatusOK, "user password updated successfully", nil)
 }
 
-// Delete soft-deletes a user by UUID.
+// Delete godoc
+// @Summary      Delete user
+// @Description  Soft-delete a user by UUID
+// @Tags         users
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id   path      string  true  "User UUID"
+// @Success      200  {object}  response.SuccessResponse
+// @Failure      400  {object}  response.ErrorResponse
+// @Failure      401  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Router       /users/{id} [delete]
 func (h *UserHandler) Delete(c fiber.Ctx) error {
 	id, ok := parseUUIDParam(c, "id")
 	if !ok {
