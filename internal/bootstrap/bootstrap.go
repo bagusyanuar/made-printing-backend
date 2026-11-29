@@ -24,6 +24,7 @@ import (
 	attrdomain "github.com/bagusyanuar/made-printing-backend/internal/modules/attribute/domain"
 	authmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/auth"
 	categorymodule "github.com/bagusyanuar/made-printing-backend/internal/modules/category"
+	expensecategorymodule "github.com/bagusyanuar/made-printing-backend/internal/modules/expensecategory"
 	productmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/product"
 	productdomain "github.com/bagusyanuar/made-printing-backend/internal/modules/product/domain"
 	rbacmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/rbac"
@@ -116,6 +117,7 @@ func SetupApp(cfg *config.Config, db *gorm.DB, log *slog.Logger) (*fiber.App, er
 		suppliermodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
 		productRepo := productmodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
 		attributemodule.RegisterWithSync(v1, db, jwtManager, txManager, rbacCache, &productOptionSyncAdapter{repo: productRepo}, log)
+		expensecategorymodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
 	}
 
 	return app, nil

@@ -71,6 +71,12 @@ var permissionCatalog = []seedPermissionSpec{
 	{Module: "products", Code: "products:create", Name: "Create Products", Description: "Create products with variants and price tiers"},
 	{Module: "products", Code: "products:update", Name: "Update Products", Description: "Edit products, variants, price tiers, and reorder sequence"},
 	{Module: "products", Code: "products:delete", Name: "Delete Products", Description: "Soft-delete products and variants"},
+
+	// Expense Categories module
+	{Module: "expense_categories", Code: "expense_categories:read", Name: "View Expense Categories", Description: "View expense categories for production and operational costs"},
+	{Module: "expense_categories", Code: "expense_categories:create", Name: "Create Expense Categories", Description: "Create new expense categories"},
+	{Module: "expense_categories", Code: "expense_categories:update", Name: "Update Expense Categories", Description: "Edit expense categories and reorder display sequence"},
+	{Module: "expense_categories", Code: "expense_categories:delete", Name: "Delete Expense Categories", Description: "Soft-delete expense categories"},
 }
 
 var defaultRoles = []seedRoleSpec{
@@ -94,6 +100,7 @@ var defaultRoles = []seedRoleSpec{
 			"suppliers:read", "suppliers:create", "suppliers:update", "suppliers:delete",
 			"attributes:read", "attributes:create", "attributes:update", "attributes:delete",
 			"products:read", "products:create", "products:update", "products:delete",
+			"expense_categories:read", "expense_categories:create", "expense_categories:update", "expense_categories:delete",
 		},
 	},
 	{

@@ -1,0 +1,715 @@
+{
+    "basePath": "/api/v1",
+    "definitions": {
+        "delivery.CreateExpenseCategoryRequest": {
+            "properties": {
+                "group": {
+                    "enum": [
+                        "PRODUCTION",
+                        "OPERATIONAL"
+                    ],
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "maxLength": 255,
+                    "minLength": 2,
+                    "type": "string"
+                },
+                "product_category_id": {
+                    "type": "string"
+                },
+                "sequence": {
+                    "minimum": 1,
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "group",
+                "name"
+            ],
+            "type": "object"
+        },
+        "delivery.ReorderExpenseCategoriesRequest": {
+            "properties": {
+                "items": {
+                    "items": {
+                        "$ref": "#/definitions/delivery.ReorderExpenseCategoryItemRequest"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                }
+            },
+            "required": [
+                "items"
+            ],
+            "type": "object"
+        },
+        "delivery.ReorderExpenseCategoryItemRequest": {
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "sequence": {
+                    "minimum": 1,
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "id"
+            ],
+            "type": "object"
+        },
+        "delivery.SetExpenseCategorySequenceRequest": {
+            "properties": {
+                "sequence": {
+                    "minimum": 1,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "delivery.UpdateExpenseCategoryRequest": {
+            "properties": {
+                "clear_product_category": {
+                    "type": "boolean"
+                },
+                "group": {
+                    "enum": [
+                        "PRODUCTION",
+                        "OPERATIONAL"
+                    ],
+                    "type": "string"
+                },
+                "name": {
+                    "maxLength": 255,
+                    "minLength": 2,
+                    "type": "string"
+                },
+                "product_category_id": {
+                    "type": "string"
+                },
+                "sequence": {
+                    "minimum": 1,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "response.Error": {
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "details": {},
+                "message": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "response.ErrorResponse": {
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/response.Error"
+                },
+                "success": {
+                    "example": false,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "response.PaginatedMeta": {
+            "properties": {
+                "pagination": {
+                    "$ref": "#/definitions/response.PaginationMeta"
+                }
+            },
+            "type": "object"
+        },
+        "response.PaginatedResponse": {
+            "properties": {
+                "data": {},
+                "message": {
+                    "example": "items retrieved successfully",
+                    "type": "string"
+                },
+                "meta": {
+                    "$ref": "#/definitions/response.PaginatedMeta"
+                },
+                "success": {
+                    "example": true,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "response.PaginationMeta": {
+            "properties": {
+                "page": {
+                    "type": "integer"
+                },
+                "per_page": {
+                    "type": "integer"
+                },
+                "total_data": {
+                    "type": "integer"
+                },
+                "total_pages": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "response.SuccessResponse": {
+            "properties": {
+                "data": {},
+                "message": {
+                    "example": "operation completed successfully",
+                    "type": "string"
+                },
+                "success": {
+                    "example": true,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        }
+    },
+    "host": "localhost:8080",
+    "info": {
+        "contact": {},
+        "description": "Digital Printing ERP \u0026 Offline-First POS Backend built with Go, Fiber v3, GORM, OpenTelemetry, and PowerSync.",
+        "license": {
+            "name": "Proprietary"
+        },
+        "title": "Made Printing ERP \u0026 POS API",
+        "version": "0.1.0"
+    },
+    "paths": {
+        "/api/v1/expense-categories": {
+            "get": {
+                "description": "Get a paginated list of expense categories",
+                "parameters": [
+                    {
+                        "default": 1,
+                        "description": "Page number (default 1)",
+                        "in": "query",
+                        "name": "page",
+                        "type": "integer"
+                    },
+                    {
+                        "default": 20,
+                        "description": "Items per page (default 20, max 100)",
+                        "in": "query",
+                        "name": "per_page",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Filter by group (PRODUCTION, OPERATIONAL)",
+                        "in": "query",
+                        "name": "group",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Search by name",
+                        "in": "query",
+                        "name": "search",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.PaginatedResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "List expense categories",
+                "tags": [
+                    "expense-categories"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Create a new expense category",
+                "parameters": [
+                    {
+                        "description": "Create expense category payload",
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.CreateExpenseCategoryRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Create expense category",
+                "tags": [
+                    "expense-categories"
+                ]
+            }
+        },
+        "/api/v1/expense-categories/lookup": {
+            "get": {
+                "description": "Lightweight paginated list of expense categories for dropdown selection",
+                "parameters": [
+                    {
+                        "default": 1,
+                        "description": "Page number (default 1)",
+                        "in": "query",
+                        "name": "page",
+                        "type": "integer"
+                    },
+                    {
+                        "default": 20,
+                        "description": "Items per page (default 20, max 100)",
+                        "in": "query",
+                        "name": "per_page",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Filter by group (PRODUCTION, OPERATIONAL)",
+                        "in": "query",
+                        "name": "group",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Search by name",
+                        "in": "query",
+                        "name": "search",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.PaginatedResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Lookup expense categories",
+                "tags": [
+                    "expense-categories"
+                ]
+            }
+        },
+        "/api/v1/expense-categories/reorder": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Bulk-update expense category display sequences",
+                "parameters": [
+                    {
+                        "description": "Ordered expense category sequence pairs",
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.ReorderExpenseCategoriesRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Reorder expense categories",
+                "tags": [
+                    "expense-categories"
+                ]
+            }
+        },
+        "/api/v1/expense-categories/{id}": {
+            "delete": {
+                "description": "Soft-delete an expense category",
+                "parameters": [
+                    {
+                        "description": "Expense category UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Delete expense category",
+                "tags": [
+                    "expense-categories"
+                ]
+            },
+            "get": {
+                "description": "Get expense category details by UUID",
+                "parameters": [
+                    {
+                        "description": "Expense category UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get expense category by ID",
+                "tags": [
+                    "expense-categories"
+                ]
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Update an existing expense category",
+                "parameters": [
+                    {
+                        "description": "Expense category UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Update expense category payload",
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.UpdateExpenseCategoryRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Update expense category",
+                "tags": [
+                    "expense-categories"
+                ]
+            }
+        },
+        "/api/v1/expense-categories/{id}/sequence": {
+            "patch": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Move an expense category to a target sequence and auto-shift others",
+                "parameters": [
+                    {
+                        "description": "Expense category UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Target sequence",
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.SetExpenseCategorySequenceRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Set expense category sequence",
+                "tags": [
+                    "expense-categories"
+                ]
+            }
+        }
+    },
+    "securityDefinitions": {
+        "BearerAuth": {
+            "description": "Type \"Bearer\" followed by a space and your JWT token.",
+            "in": "header",
+            "name": "Authorization",
+            "type": "apiKey"
+        }
+    },
+    "swagger": "2.0"
+}
