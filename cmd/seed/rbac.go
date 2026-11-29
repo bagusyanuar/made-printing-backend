@@ -65,6 +65,12 @@ var permissionCatalog = []seedPermissionSpec{
 	{Module: "attributes", Code: "attributes:create", Name: "Create Attributes", Description: "Create product variant attributes and options"},
 	{Module: "attributes", Code: "attributes:update", Name: "Update Attributes", Description: "Edit attributes and replace options"},
 	{Module: "attributes", Code: "attributes:delete", Name: "Delete Attributes", Description: "Soft-delete product variant attributes"},
+
+	// Products module
+	{Module: "products", Code: "products:read", Name: "View Products", Description: "View products, variants, attributes, and price tiers"},
+	{Module: "products", Code: "products:create", Name: "Create Products", Description: "Create products with variants and price tiers"},
+	{Module: "products", Code: "products:update", Name: "Update Products", Description: "Edit products, variants, price tiers, and reorder sequence"},
+	{Module: "products", Code: "products:delete", Name: "Delete Products", Description: "Soft-delete products and variants"},
 }
 
 var defaultRoles = []seedRoleSpec{
@@ -87,6 +93,7 @@ var defaultRoles = []seedRoleSpec{
 			"resellers:read", "resellers:create", "resellers:update", "resellers:delete",
 			"suppliers:read", "suppliers:create", "suppliers:update", "suppliers:delete",
 			"attributes:read", "attributes:create", "attributes:update", "attributes:delete",
+			"products:read", "products:create", "products:update", "products:delete",
 		},
 	},
 	{

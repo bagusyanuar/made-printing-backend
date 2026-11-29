@@ -1,0 +1,1151 @@
+{
+    "basePath": "/api/v1",
+    "definitions": {
+        "delivery.AttributeValueRequest": {
+            "properties": {
+                "attribute_id": {
+                    "type": "string"
+                },
+                "attribute_option_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "value": {
+                    "maxLength": 1000,
+                    "type": "string"
+                }
+            },
+            "required": [
+                "attribute_id"
+            ],
+            "type": "object"
+        },
+        "delivery.CreateProductRequest": {
+            "properties": {
+                "base_price": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "category_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "maxLength": 255,
+                    "minLength": 2,
+                    "type": "string"
+                },
+                "sequence": {
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "sku": {
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "uom": {
+                    "enum": [
+                        "pcs",
+                        "m2",
+                        "m_lari",
+                        "box"
+                    ],
+                    "type": "string"
+                },
+                "variants": {
+                    "items": {
+                        "$ref": "#/definitions/delivery.ProductVariantRequest"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                }
+            },
+            "required": [
+                "category_id",
+                "name",
+                "sku",
+                "uom",
+                "variants"
+            ],
+            "type": "object"
+        },
+        "delivery.PriceTierRequest": {
+            "properties": {
+                "customer_level_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "max_qty": {
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "min_qty": {
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "price_per_unit": {
+                    "minimum": 0,
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "customer_level_id",
+                "min_qty"
+            ],
+            "type": "object"
+        },
+        "delivery.ProductVariantRequest": {
+            "properties": {
+                "additional_cost": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "attributes": {
+                    "items": {
+                        "$ref": "#/definitions/delivery.AttributeValueRequest"
+                    },
+                    "type": "array"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_default": {
+                    "type": "boolean"
+                },
+                "price_tiers": {
+                    "items": {
+                        "$ref": "#/definitions/delivery.PriceTierRequest"
+                    },
+                    "type": "array"
+                },
+                "variant_name": {
+                    "maxLength": 255,
+                    "minLength": 1,
+                    "type": "string"
+                }
+            },
+            "required": [
+                "variant_name"
+            ],
+            "type": "object"
+        },
+        "delivery.ReorderProductItemRequest": {
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "sequence": {
+                    "minimum": 1,
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "id"
+            ],
+            "type": "object"
+        },
+        "delivery.ReorderProductsRequest": {
+            "properties": {
+                "items": {
+                    "items": {
+                        "$ref": "#/definitions/delivery.ReorderProductItemRequest"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                }
+            },
+            "required": [
+                "items"
+            ],
+            "type": "object"
+        },
+        "delivery.SetProductSequenceRequest": {
+            "properties": {
+                "sequence": {
+                    "minimum": 1,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "delivery.UpdateProductRequest": {
+            "properties": {
+                "base_price": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "category_id": {
+                    "type": "string"
+                },
+                "name": {
+                    "maxLength": 255,
+                    "minLength": 2,
+                    "type": "string"
+                },
+                "sequence": {
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "sku": {
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "uom": {
+                    "enum": [
+                        "pcs",
+                        "m2",
+                        "m_lari",
+                        "box"
+                    ],
+                    "type": "string"
+                },
+                "variants": {
+                    "items": {
+                        "$ref": "#/definitions/delivery.ProductVariantRequest"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "response.Error": {
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "details": {},
+                "message": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "response.ErrorResponse": {
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/response.Error"
+                },
+                "success": {
+                    "example": false,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "response.PaginatedMeta": {
+            "properties": {
+                "pagination": {
+                    "$ref": "#/definitions/response.PaginationMeta"
+                }
+            },
+            "type": "object"
+        },
+        "response.PaginatedResponse": {
+            "properties": {
+                "data": {},
+                "message": {
+                    "example": "items retrieved successfully",
+                    "type": "string"
+                },
+                "meta": {
+                    "$ref": "#/definitions/response.PaginatedMeta"
+                },
+                "success": {
+                    "example": true,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "response.PaginationMeta": {
+            "properties": {
+                "page": {
+                    "type": "integer"
+                },
+                "per_page": {
+                    "type": "integer"
+                },
+                "total_data": {
+                    "type": "integer"
+                },
+                "total_pages": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "response.SuccessResponse": {
+            "properties": {
+                "data": {},
+                "message": {
+                    "example": "operation completed successfully",
+                    "type": "string"
+                },
+                "success": {
+                    "example": true,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        }
+    },
+    "host": "localhost:8080",
+    "info": {
+        "contact": {},
+        "description": "Digital Printing ERP \u0026 Offline-First POS Backend built with Go, Fiber v3, GORM, OpenTelemetry, and PowerSync.",
+        "license": {
+            "name": "Proprietary"
+        },
+        "title": "Made Printing ERP \u0026 POS API",
+        "version": "0.1.1"
+    },
+    "paths": {
+        "/api/v1/products": {
+            "get": {
+                "description": "Get a paginated list of products with variants, attributes, and price tiers",
+                "parameters": [
+                    {
+                        "default": 1,
+                        "description": "Page number (default 1)",
+                        "in": "query",
+                        "name": "page",
+                        "type": "integer"
+                    },
+                    {
+                        "default": 20,
+                        "description": "Items per page (default 20, max 100)",
+                        "in": "query",
+                        "name": "per_page",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Filter by category UUID",
+                        "in": "query",
+                        "name": "category_id",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Filter by category is_production",
+                        "in": "query",
+                        "name": "is_production",
+                        "type": "boolean"
+                    },
+                    {
+                        "description": "Search by name or SKU",
+                        "in": "query",
+                        "name": "search",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.PaginatedResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "List products",
+                "tags": [
+                    "products"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Create a new product with variants, attribute values, and price tiers",
+                "parameters": [
+                    {
+                        "description": "Create product payload",
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.CreateProductRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Create product",
+                "tags": [
+                    "products"
+                ]
+            }
+        },
+        "/api/v1/products/check-price": {
+            "get": {
+                "description": "Resolve unit price for a variant, customer level, and quantity",
+                "parameters": [
+                    {
+                        "description": "Product variant UUID",
+                        "in": "query",
+                        "name": "variant_id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Customer level UUID",
+                        "in": "query",
+                        "name": "customer_level_id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Calculated quantity (\u003e= 1)",
+                        "in": "query",
+                        "name": "qty",
+                        "required": true,
+                        "type": "integer"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Check variant price",
+                "tags": [
+                    "products"
+                ]
+            }
+        },
+        "/api/v1/products/lookup": {
+            "get": {
+                "description": "Lightweight paginated list of active products and variants for POS/order selection",
+                "parameters": [
+                    {
+                        "default": 1,
+                        "description": "Page number (default 1)",
+                        "in": "query",
+                        "name": "page",
+                        "type": "integer"
+                    },
+                    {
+                        "default": 20,
+                        "description": "Items per page (default 20, max 100)",
+                        "in": "query",
+                        "name": "per_page",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Filter by category UUID",
+                        "in": "query",
+                        "name": "category_id",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Filter by category is_production",
+                        "in": "query",
+                        "name": "is_production",
+                        "type": "boolean"
+                    },
+                    {
+                        "description": "Search by name or SKU",
+                        "in": "query",
+                        "name": "search",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.PaginatedResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Lookup products",
+                "tags": [
+                    "products"
+                ]
+            }
+        },
+        "/api/v1/products/reorder": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Bulk-update product display sequences",
+                "parameters": [
+                    {
+                        "description": "Ordered product sequence pairs",
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.ReorderProductsRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Reorder products",
+                "tags": [
+                    "products"
+                ]
+            }
+        },
+        "/api/v1/products/{id}": {
+            "delete": {
+                "description": "Soft-delete a product and all its variants and price tiers",
+                "parameters": [
+                    {
+                        "description": "Product UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Delete product",
+                "tags": [
+                    "products"
+                ]
+            },
+            "get": {
+                "description": "Get detailed product with variants, attributes, and price tiers",
+                "parameters": [
+                    {
+                        "description": "Product UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get product by ID",
+                "tags": [
+                    "products"
+                ]
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Update product details and optionally replace variants and price tiers",
+                "parameters": [
+                    {
+                        "description": "Product UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Update product payload",
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.UpdateProductRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Update product",
+                "tags": [
+                    "products"
+                ]
+            }
+        },
+        "/api/v1/products/{id}/sequence": {
+            "patch": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Move a product to a target sequence and auto-shift other products",
+                "parameters": [
+                    {
+                        "description": "Product UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Target sequence",
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.SetProductSequenceRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Set product sequence",
+                "tags": [
+                    "products"
+                ]
+            }
+        },
+        "/api/v1/products/{product_id}/variants": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Add a new variant with attributes and price tiers to an existing product",
+                "parameters": [
+                    {
+                        "description": "Product UUID",
+                        "in": "path",
+                        "name": "product_id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Create variant payload",
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.ProductVariantRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Add product variant",
+                "tags": [
+                    "products"
+                ]
+            }
+        },
+        "/api/v1/products/{product_id}/variants/{variant_id}": {
+            "delete": {
+                "description": "Soft-delete a single variant from a product (at least one variant must remain)",
+                "parameters": [
+                    {
+                        "description": "Product UUID",
+                        "in": "path",
+                        "name": "product_id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Variant UUID",
+                        "in": "path",
+                        "name": "variant_id",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Delete product variant",
+                "tags": [
+                    "products"
+                ]
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Update a single product variant, its attributes, and price tiers",
+                "parameters": [
+                    {
+                        "description": "Product UUID",
+                        "in": "path",
+                        "name": "product_id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Variant UUID",
+                        "in": "path",
+                        "name": "variant_id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Update variant payload",
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.ProductVariantRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Update product variant",
+                "tags": [
+                    "products"
+                ]
+            }
+        }
+    },
+    "securityDefinitions": {
+        "BearerAuth": {
+            "description": "Type \"Bearer\" followed by a space and your JWT token.",
+            "in": "header",
+            "name": "Authorization",
+            "type": "apiKey"
+        }
+    },
+    "swagger": "2.0"
+}

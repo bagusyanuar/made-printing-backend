@@ -21,8 +21,11 @@ import (
 	"github.com/bagusyanuar/made-printing-backend/internal/config"
 	"github.com/bagusyanuar/made-printing-backend/internal/middleware"
 	attributemodule "github.com/bagusyanuar/made-printing-backend/internal/modules/attribute"
+	attrdomain "github.com/bagusyanuar/made-printing-backend/internal/modules/attribute/domain"
 	authmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/auth"
 	categorymodule "github.com/bagusyanuar/made-printing-backend/internal/modules/category"
+	productmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/product"
+	productdomain "github.com/bagusyanuar/made-printing-backend/internal/modules/product/domain"
 	rbacmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/rbac"
 	resellermodule "github.com/bagusyanuar/made-printing-backend/internal/modules/reseller"
 	suppliermodule "github.com/bagusyanuar/made-printing-backend/internal/modules/supplier"
@@ -111,7 +114,8 @@ func SetupApp(cfg *config.Config, db *gorm.DB, log *slog.Logger) (*fiber.App, er
 		categorymodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
 		resellermodule.Register(v1, db, jwtManager, rbacCache, log)
 		suppliermodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
-		attributemodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
+		productRepo := productmodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
+		attributemodule.RegisterWithSync(v1, db, jwtManager, txManager, rbacCache, &productOptionSyncAdapter{repo: productRepo}, log)
 	}
 
 	return app, nil
@@ -222,4 +226,34 @@ func initJWTManager(cfg *config.Config, log *slog.Logger) (*jwt.Manager, error) 
 	}
 
 	return jwt.NewRSAManager(privKey, pubKey, cfg.JWTIssuer, cfg.JWTAudience), nil
+}
+
+type productOptionSyncAdapter struct {
+	repo productdomain.ProductRepository
+}
+
+func (a *productOptionSyncAdapter) FindActiveProductsByOptionIDs(ctx context.Context, optionIDs []string) ([]attrdomain.AffectedProductRef, error) {
+	refs, err := a.repo.FindActiveProductsByOptionIDs(ctx, optionIDs)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]attrdomain.AffectedProductRef, len(refs))
+	for i, r := range refs {
+		out[i] = attrdomain.AffectedProductRef{
+			OptionID:    r.OptionID,
+			ProductID:   r.ProductID,
+			ProductName: r.ProductName,
+			VariantID:   r.VariantID,
+			VariantName: r.VariantName,
+		}
+	}
+	return out, nil
+}
+
+func (a *productOptionSyncAdapter) CascadeSoftDeleteByOptionIDs(ctx context.Context, optionIDs []string) error {
+	return a.repo.CascadeSoftDeleteByOptionIDs(ctx, optionIDs)
+}
+
+func (a *productOptionSyncAdapter) SyncOptionValues(ctx context.Context, optionValues map[string]string) error {
+	return a.repo.SyncAttributeOptionValues(ctx, optionValues)
 }
