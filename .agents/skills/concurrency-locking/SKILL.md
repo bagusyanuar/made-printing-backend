@@ -60,6 +60,7 @@ Keep advisory lock keys unique across modules to avoid unintended cross-module b
 | `100003` | `categories.sequence` mutations | `internal/modules/category` |
 | `100004` | `suppliers.sequence` mutations | `internal/modules/supplier` |
 | `100005` | `products.sequence` mutations | `internal/modules/product` |
+| `100006` | `expense_categories.sequence` mutations | `internal/modules/expensecategory` |
 
 When adding a new advisory lock in another module, pick the next unused key and register it in this table.
 
