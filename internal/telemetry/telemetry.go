@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"runtime"
 	"strings"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
 	"go.opentelemetry.io/otel/log/global"
+	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/propagation"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
@@ -135,11 +137,69 @@ func Init(ctx context.Context, cfg *config.Config) (*Providers, error) {
 	}))
 	global.SetLoggerProvider(lp)
 
+	if err := registerRuntimeMetrics(mp, stderrLog); err != nil {
+		stderrLog.Warn("failed to register go runtime metrics", slog.Any("error", err))
+	}
+
 	return &Providers{
 		TracerProvider: tp,
 		MeterProvider:  mp,
 		LoggerProvider: lp,
 	}, nil
+}
+
+func registerRuntimeMetrics(mp *sdkmetric.MeterProvider, log *slog.Logger) error {
+	meter := mp.Meter("github.com/bagusyanuar/made-printing-backend/internal/telemetry/runtime")
+
+	goroutines, err := meter.Int64ObservableGauge(
+		"go.goroutines",
+		metric.WithDescription("Number of goroutines that currently exist"),
+		metric.WithUnit("{goroutine}"),
+	)
+	if err != nil {
+		return err
+	}
+
+	heapAlloc, err := meter.Int64ObservableGauge(
+		"go.memory.heap_alloc_bytes",
+		metric.WithDescription("Bytes of allocated heap objects"),
+		metric.WithUnit("By"),
+	)
+	if err != nil {
+		return err
+	}
+
+	heapInuse, err := meter.Int64ObservableGauge(
+		"go.memory.heap_inuse_bytes",
+		metric.WithDescription("Bytes in in-use spans"),
+		metric.WithUnit("By"),
+	)
+	if err != nil {
+		return err
+	}
+
+	gcCount, err := meter.Int64ObservableCounter(
+		"go.gc.count",
+		metric.WithDescription("Number of completed GC cycles"),
+		metric.WithUnit("{cycle}"),
+	)
+	if err != nil {
+		return err
+	}
+
+	_, err = meter.RegisterCallback(func(_ context.Context, o metric.Observer) error {
+		var ms runtime.MemStats
+		runtime.ReadMemStats(&ms)
+		o.ObserveInt64(goroutines, int64(runtime.NumGoroutine()))
+		o.ObserveInt64(heapAlloc, int64(ms.HeapAlloc))
+		o.ObserveInt64(heapInuse, int64(ms.HeapInuse))
+		o.ObserveInt64(gcCount, int64(ms.NumGC))
+		return nil
+	}, goroutines, heapAlloc, heapInuse, gcCount)
+	if err != nil && log != nil {
+		return err
+	}
+	return nil
 }
 
 // Shutdown flushes buffered telemetry spans, metrics, and logs, then closes each provider.
