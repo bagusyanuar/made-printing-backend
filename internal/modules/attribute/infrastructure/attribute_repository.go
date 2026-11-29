@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/bagusyanuar/made-printing-backend/internal/modules/attribute/domain"
 	"github.com/bagusyanuar/made-printing-backend/pkg/trx"
@@ -209,7 +210,17 @@ func (r *attributeRepository) Update(ctx context.Context, attr *domain.Attribute
 
 func (r *attributeRepository) ReplaceOptions(ctx context.Context, attributeID string, options []domain.AttributeOption) error {
 	db := r.getDB(ctx)
-	if err := db.Where("attribute_id = ?", attributeID).Delete(&AttributeOptionModel{}).Error; err != nil {
+
+	keepIDs := make([]string, 0, len(options))
+	for _, opt := range options {
+		keepIDs = append(keepIDs, opt.ID)
+	}
+
+	delQuery := db.Where("attribute_id = ?", attributeID)
+	if len(keepIDs) > 0 {
+		delQuery = delQuery.Where("id NOT IN ?", keepIDs)
+	}
+	if err := delQuery.Delete(&AttributeOptionModel{}).Error; err != nil {
 		return err
 	}
 	if len(options) == 0 {
@@ -224,7 +235,10 @@ func (r *attributeRepository) ReplaceOptions(ctx context.Context, attributeID st
 			Value:       opt.Value,
 		}
 	}
-	return db.Create(&optModels).Error
+	return db.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"value", "deleted_at", "updated_at"}),
+	}).Create(&optModels).Error
 }
 
 func (r *attributeRepository) Delete(ctx context.Context, id string) error {

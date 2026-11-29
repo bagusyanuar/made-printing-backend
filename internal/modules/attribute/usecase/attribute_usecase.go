@@ -23,17 +23,24 @@ type AttributeUsecase interface {
 
 type attributeUsecase struct {
 	repo      domain.AttributeRepository
+	syncHook  domain.OptionSyncHook
 	txManager trx.Manager
 	log       *slog.Logger
 }
 
 // NewAttributeUsecase constructs an AttributeUsecase.
 func NewAttributeUsecase(repo domain.AttributeRepository, txManager trx.Manager, log *slog.Logger) AttributeUsecase {
+	return NewAttributeUsecaseWithSync(repo, nil, txManager, log)
+}
+
+// NewAttributeUsecaseWithSync constructs an AttributeUsecase with a product catalog sync hook.
+func NewAttributeUsecaseWithSync(repo domain.AttributeRepository, syncHook domain.OptionSyncHook, txManager trx.Manager, log *slog.Logger) AttributeUsecase {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return &attributeUsecase{
 		repo:      repo,
+		syncHook:  syncHook,
 		txManager: txManager,
 		log:       log,
 	}
@@ -114,21 +121,65 @@ func (u *attributeUsecase) Update(ctx context.Context, id string, input UpdateAt
 	}
 
 	var replacedOptions []domain.AttributeOption
+	var removedOptionIDs []string
+	renamedOptions := make(map[string]string)
+
 	shouldReplaceOptions := input.Options != nil || attr.ValueType != domain.ValueTypeOptions
 	if shouldReplaceOptions {
+		prevByID := make(map[string]string, len(attr.Options))
+		for _, oldOpt := range attr.Options {
+			prevByID[oldOpt.ID] = oldOpt.Value
+		}
+
 		replacedOptions, err = buildOptions(attr.ID, attr.ValueType, input.Options)
 		if err != nil {
 			return nil, err
 		}
+
+		newByID := make(map[string]string, len(replacedOptions))
+		for _, newOpt := range replacedOptions {
+			newByID[newOpt.ID] = newOpt.Value
+			if oldVal, ok := prevByID[newOpt.ID]; ok && oldVal != newOpt.Value {
+				renamedOptions[newOpt.ID] = newOpt.Value
+			}
+		}
+		for oldID := range prevByID {
+			if _, keep := newByID[oldID]; !keep {
+				removedOptionIDs = append(removedOptionIDs, oldID)
+			}
+		}
+
 		attr.Options = replacedOptions
 	}
 
 	if err := u.runTx(ctx, func(txCtx context.Context) error {
+		if u.syncHook != nil && len(removedOptionIDs) > 0 {
+			affected, err := u.syncHook.FindActiveProductsByOptionIDs(txCtx, removedOptionIDs)
+			if err != nil {
+				return err
+			}
+			if len(affected) > 0 {
+				if !input.Force {
+					return &domain.OptionInUseError{Affected: affected}
+				}
+				if err := u.syncHook.CascadeSoftDeleteByOptionIDs(txCtx, removedOptionIDs); err != nil {
+					return err
+				}
+			}
+		}
+
 		if err := u.repo.Update(txCtx, attr); err != nil {
 			return err
 		}
 		if shouldReplaceOptions {
-			return u.repo.ReplaceOptions(txCtx, attr.ID, replacedOptions)
+			if err := u.repo.ReplaceOptions(txCtx, attr.ID, replacedOptions); err != nil {
+				return err
+			}
+		}
+		if u.syncHook != nil && len(renamedOptions) > 0 {
+			if err := u.syncHook.SyncOptionValues(txCtx, renamedOptions); err != nil {
+				return err
+			}
 		}
 		return nil
 	}); err != nil {

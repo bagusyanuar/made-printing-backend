@@ -214,6 +214,7 @@ func (h *AttributeHandler) Update(c fiber.Ctx) error {
 		Code:      req.Code,
 		ValueType: req.ValueType,
 		Options:   opts,
+		Force:     strings.EqualFold(strings.TrimSpace(c.Query("force")), "true"),
 	})
 	if err != nil {
 		return h.mapError(c, err)
@@ -254,6 +255,8 @@ func (h *AttributeHandler) mapError(c fiber.Ctx, err error) error {
 		return response.Fail(c, fiber.StatusNotFound, "ATTRIBUTE_NOT_FOUND", "attribute not found")
 	case errors.Is(err, domain.ErrAttributeCodeAlreadyExists):
 		return response.Fail(c, fiber.StatusConflict, "ATTRIBUTE_CODE_ALREADY_EXISTS", "attribute code already exists")
+	case errors.Is(err, domain.ErrAttributeOptionInUse):
+		return response.Fail(c, fiber.StatusConflict, "ATTRIBUTE_OPTION_IN_USE", err.Error())
 	case errors.Is(err, domain.ErrInvalidValueType):
 		return response.Fail(c, fiber.StatusBadRequest, "INVALID_VALUE_TYPE", "invalid attribute value_type")
 	case errors.Is(err, domain.ErrOptionsRequired):

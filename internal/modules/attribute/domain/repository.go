@@ -14,3 +14,10 @@ type AttributeRepository interface {
 	ReplaceOptions(ctx context.Context, attributeID string, options []AttributeOption) error
 	Delete(ctx context.Context, id string) error
 }
+
+// OptionSyncHook notifies product catalog when attribute options are renamed or removed.
+type OptionSyncHook interface {
+	FindActiveProductsByOptionIDs(ctx context.Context, optionIDs []string) ([]AffectedProductRef, error)
+	CascadeSoftDeleteByOptionIDs(ctx context.Context, optionIDs []string) error
+	SyncOptionValues(ctx context.Context, optionValues map[string]string) error
+}

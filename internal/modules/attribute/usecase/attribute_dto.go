@@ -27,6 +27,7 @@ type UpdateAttributeInput struct {
 	Code      *string
 	ValueType *string
 	Options   []AttributeOptionInput
+	Force     bool
 }
 
 // AttributeOptionResponse represents a selectable option item.
