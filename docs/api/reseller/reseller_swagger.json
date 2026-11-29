@@ -1,0 +1,749 @@
+{
+    "basePath": "/api/v1",
+    "definitions": {
+        "delivery.CreateResellerRequest": {
+            "properties": {
+                "address": {
+                    "maxLength": 1000,
+                    "type": "string"
+                },
+                "credit_limit": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "customer_level_id": {
+                    "type": "string"
+                },
+                "email": {
+                    "maxLength": 255,
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "maxLength": 255,
+                    "minLength": 2,
+                    "type": "string"
+                },
+                "phone": {
+                    "maxLength": 20,
+                    "type": "string"
+                }
+            },
+            "required": [
+                "name"
+            ],
+            "type": "object"
+        },
+        "delivery.UpdateResellerRequest": {
+            "properties": {
+                "address": {
+                    "maxLength": 1000,
+                    "type": "string"
+                },
+                "credit_limit": {
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "customer_level_id": {
+                    "type": "string"
+                },
+                "email": {
+                    "maxLength": 255,
+                    "type": "string"
+                },
+                "name": {
+                    "maxLength": 255,
+                    "minLength": 2,
+                    "type": "string"
+                },
+                "phone": {
+                    "maxLength": 20,
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "domain.CustomerLevelLookup": {
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "domain.ResellerLookup": {
+            "properties": {
+                "customer_level_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "response.Error": {
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "details": {},
+                "message": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "response.ErrorResponse": {
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/response.Error"
+                },
+                "success": {
+                    "example": false,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "response.PaginatedMeta": {
+            "properties": {
+                "pagination": {
+                    "$ref": "#/definitions/response.PaginationMeta"
+                }
+            },
+            "type": "object"
+        },
+        "response.PaginatedResponse": {
+            "properties": {
+                "data": {},
+                "message": {
+                    "example": "items retrieved successfully",
+                    "type": "string"
+                },
+                "meta": {
+                    "$ref": "#/definitions/response.PaginatedMeta"
+                },
+                "success": {
+                    "example": true,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "response.PaginationMeta": {
+            "properties": {
+                "page": {
+                    "type": "integer"
+                },
+                "per_page": {
+                    "type": "integer"
+                },
+                "total_data": {
+                    "type": "integer"
+                },
+                "total_pages": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "response.SuccessResponse": {
+            "properties": {
+                "data": {},
+                "message": {
+                    "example": "operation completed successfully",
+                    "type": "string"
+                },
+                "success": {
+                    "example": true,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "usecase.ResellerResponse": {
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "credit_limit": {
+                    "type": "integer"
+                },
+                "credit_limit_currency": {
+                    "type": "string"
+                },
+                "customer_level_id": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        }
+    },
+    "host": "localhost:8080",
+    "info": {
+        "contact": {},
+        "description": "Digital Printing ERP \u0026 Offline-First POS Backend built with Go, Fiber v3, GORM, OpenTelemetry, and PowerSync.",
+        "license": {
+            "name": "Proprietary"
+        },
+        "title": "Made Printing ERP \u0026 POS API",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/customer-levels/lookup": {
+            "get": {
+                "description": "Get lightweight customer pricing level references (End User, Reseller) for UI dropdowns",
+                "parameters": [
+                    {
+                        "default": 1,
+                        "description": "Page number (default 1)",
+                        "in": "query",
+                        "name": "page",
+                        "type": "integer"
+                    },
+                    {
+                        "default": 20,
+                        "description": "Items per page (default 20, max 100)",
+                        "in": "query",
+                        "name": "per_page",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Search by level name",
+                        "in": "query",
+                        "name": "search",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.PaginatedResponse"
+                                },
+                                {
+                                    "properties": {
+                                        "data": {
+                                            "items": {
+                                                "$ref": "#/definitions/domain.CustomerLevelLookup"
+                                            },
+                                            "type": "array"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Customer level lookup",
+                "tags": [
+                    "resellers"
+                ]
+            }
+        },
+        "/resellers": {
+            "get": {
+                "description": "Get a paginated list of resellers / printing agencies",
+                "parameters": [
+                    {
+                        "default": 1,
+                        "description": "Page number (default 1)",
+                        "in": "query",
+                        "name": "page",
+                        "type": "integer"
+                    },
+                    {
+                        "default": 20,
+                        "description": "Items per page (default 20, max 100)",
+                        "in": "query",
+                        "name": "per_page",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Filter by customer level UUID",
+                        "in": "query",
+                        "name": "customer_level_id",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Search by name, email, or phone",
+                        "in": "query",
+                        "name": "search",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.PaginatedResponse"
+                                },
+                                {
+                                    "properties": {
+                                        "data": {
+                                            "items": {
+                                                "$ref": "#/definitions/usecase.ResellerResponse"
+                                            },
+                                            "type": "array"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "List resellers",
+                "tags": [
+                    "resellers"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Create a new reseller / printing agency partner",
+                "parameters": [
+                    {
+                        "description": "Create Reseller Payload",
+                        "in": "body",
+                        "name": "request",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.CreateResellerRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.SuccessResponse"
+                                },
+                                {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/usecase.ResellerResponse"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Create reseller",
+                "tags": [
+                    "resellers"
+                ]
+            }
+        },
+        "/resellers/lookup": {
+            "get": {
+                "description": "Get lightweight reseller references (without PII) for UI dropdowns",
+                "parameters": [
+                    {
+                        "default": 1,
+                        "description": "Page number (default 1)",
+                        "in": "query",
+                        "name": "page",
+                        "type": "integer"
+                    },
+                    {
+                        "default": 20,
+                        "description": "Items per page (default 20, max 100)",
+                        "in": "query",
+                        "name": "per_page",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Filter by customer level UUID",
+                        "in": "query",
+                        "name": "customer_level_id",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Search by reseller name",
+                        "in": "query",
+                        "name": "search",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.PaginatedResponse"
+                                },
+                                {
+                                    "properties": {
+                                        "data": {
+                                            "items": {
+                                                "$ref": "#/definitions/domain.ResellerLookup"
+                                            },
+                                            "type": "array"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Reseller lookup",
+                "tags": [
+                    "resellers"
+                ]
+            }
+        },
+        "/resellers/{id}": {
+            "delete": {
+                "description": "Soft-delete a reseller by UUID",
+                "parameters": [
+                    {
+                        "description": "Reseller UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Delete reseller",
+                "tags": [
+                    "resellers"
+                ]
+            },
+            "get": {
+                "description": "Get details of a reseller by UUID",
+                "parameters": [
+                    {
+                        "description": "Reseller UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.SuccessResponse"
+                                },
+                                {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/usecase.ResellerResponse"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get reseller by ID",
+                "tags": [
+                    "resellers"
+                ]
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Modify an existing reseller",
+                "parameters": [
+                    {
+                        "description": "Reseller UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Update Reseller Payload",
+                        "in": "body",
+                        "name": "request",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/delivery.UpdateResellerRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.SuccessResponse"
+                                },
+                                {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/usecase.ResellerResponse"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Update reseller",
+                "tags": [
+                    "resellers"
+                ]
+            }
+        }
+    },
+    "securityDefinitions": {
+        "BearerAuth": {
+            "description": "Type \"Bearer\" followed by a space and your JWT token.",
+            "in": "header",
+            "name": "Authorization",
+            "type": "apiKey"
+        }
+    },
+    "swagger": "2.0"
+}
