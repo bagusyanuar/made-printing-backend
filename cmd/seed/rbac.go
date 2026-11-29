@@ -53,6 +53,12 @@ var permissionCatalog = []seedPermissionSpec{
 	{Module: "resellers", Code: "resellers:create", Name: "Create Resellers", Description: "Create new reseller / agency accounts"},
 	{Module: "resellers", Code: "resellers:update", Name: "Update Resellers", Description: "Edit reseller profiles, customer levels, and credit limits"},
 	{Module: "resellers", Code: "resellers:delete", Name: "Delete Resellers", Description: "Soft-delete reseller accounts"},
+
+	// Suppliers module
+	{Module: "suppliers", Code: "suppliers:read", Name: "View Suppliers", Description: "View supplier list and contact details"},
+	{Module: "suppliers", Code: "suppliers:create", Name: "Create Suppliers", Description: "Create new supplier accounts"},
+	{Module: "suppliers", Code: "suppliers:update", Name: "Update Suppliers", Description: "Edit suppliers and reorder display sequence"},
+	{Module: "suppliers", Code: "suppliers:delete", Name: "Delete Suppliers", Description: "Soft-delete supplier accounts"},
 }
 
 var defaultRoles = []seedRoleSpec{
@@ -73,6 +79,7 @@ var defaultRoles = []seedRoleSpec{
 			"rbac:read",
 			"categories:read", "categories:create", "categories:update", "categories:delete",
 			"resellers:read", "resellers:create", "resellers:update", "resellers:delete",
+			"suppliers:read", "suppliers:create", "suppliers:update", "suppliers:delete",
 		},
 	},
 	{
