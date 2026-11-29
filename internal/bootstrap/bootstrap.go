@@ -24,6 +24,7 @@ import (
 	categorymodule "github.com/bagusyanuar/made-printing-backend/internal/modules/category"
 	rbacmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/rbac"
 	resellermodule "github.com/bagusyanuar/made-printing-backend/internal/modules/reseller"
+	suppliermodule "github.com/bagusyanuar/made-printing-backend/internal/modules/supplier"
 	usermodule "github.com/bagusyanuar/made-printing-backend/internal/modules/user"
 	"github.com/bagusyanuar/made-printing-backend/pkg/jwt"
 	"github.com/bagusyanuar/made-printing-backend/pkg/limiter"
@@ -108,6 +109,7 @@ func SetupApp(cfg *config.Config, db *gorm.DB, log *slog.Logger) (*fiber.App, er
 		usermodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
 		categorymodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
 		resellermodule.Register(v1, db, jwtManager, rbacCache, log)
+		suppliermodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
 	}
 
 	return app, nil
