@@ -71,7 +71,20 @@ func RegisterAuthRoutes(
 	return h
 }
 
-// Login authenticates identifier + password and issues an access token + HttpOnly refresh cookie.
+// Login godoc
+// @Summary      Login
+// @Description  Authenticate with identifier and password, issuing an RS256 access token and HttpOnly refresh_token cookie
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Param        request  body      LoginRequest  true  "Login Payload"
+// @Success      200      {object}  response.SuccessResponse{data=usecase.AuthOutput}
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      401      {object}  response.ErrorResponse
+// @Failure      403      {object}  response.ErrorResponse
+// @Failure      422      {object}  response.ErrorResponse
+// @Failure      429      {object}  response.ErrorResponse
+// @Router       /auth/login [post]
 func (h *AuthHandler) Login(c fiber.Ctx) error {
 	var req LoginRequest
 	if err := c.Bind().Body(&req); err != nil {
@@ -94,7 +107,15 @@ func (h *AuthHandler) Login(c fiber.Ctx) error {
 	return response.Success(c, fiber.StatusOK, "login successful", res)
 }
 
-// RefreshToken rotates the HttpOnly refresh token cookie and issues a new access token.
+// RefreshToken godoc
+// @Summary      Refresh access token
+// @Description  Rotate the HttpOnly refresh_token cookie and issue a new RS256 access token
+// @Tags         auth
+// @Produce      json
+// @Success      200  {object}  response.SuccessResponse{data=authdomain.TokenPair}
+// @Failure      401  {object}  response.ErrorResponse
+// @Failure      403  {object}  response.ErrorResponse
+// @Router       /auth/refresh [post]
 func (h *AuthHandler) RefreshToken(c fiber.Ctx) error {
 	refreshToken := c.Cookies(h.cookieCfg.Name)
 	if refreshToken == "" {
@@ -110,7 +131,13 @@ func (h *AuthHandler) RefreshToken(c fiber.Ctx) error {
 	return response.Success(c, fiber.StatusOK, "token refreshed successfully", tokens)
 }
 
-// Logout clears the refresh token cookie using matching security attributes.
+// Logout godoc
+// @Summary      Logout
+// @Description  Clear the HttpOnly refresh_token cookie
+// @Tags         auth
+// @Produce      json
+// @Success      200  {object}  response.SuccessResponse
+// @Router       /auth/logout [post]
 func (h *AuthHandler) Logout(c fiber.Ctx) error {
 	c.Cookie(&fiber.Cookie{
 		Name:        h.cookieCfg.Name,
@@ -126,7 +153,16 @@ func (h *AuthHandler) Logout(c fiber.Ctx) error {
 	return response.Success(c, fiber.StatusOK, "logout successful", nil)
 }
 
-// Me returns the profile of the currently authenticated user.
+// Me godoc
+// @Summary      Get current user profile
+// @Description  Return the profile of the currently authenticated user
+// @Tags         auth
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200  {object}  response.SuccessResponse{data=usecase.UserProfileOutput}
+// @Failure      401  {object}  response.ErrorResponse
+// @Failure      404  {object}  response.ErrorResponse
+// @Router       /auth/me [get]
 func (h *AuthHandler) Me(c fiber.Ctx) error {
 	userID, err := contextutil.GetUserID(c)
 	if err != nil {
@@ -141,7 +177,19 @@ func (h *AuthHandler) Me(c fiber.Ctx) error {
 	return response.Success(c, fiber.StatusOK, "profile retrieved successfully", profile)
 }
 
-// ChangePassword updates the currently authenticated user's own password.
+// ChangePassword godoc
+// @Summary      Change own password
+// @Description  Update the currently authenticated user's own password
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request  body      ChangePasswordRequest  true  "Change Password Payload"
+// @Success      200      {object}  response.SuccessResponse
+// @Failure      400      {object}  response.ErrorResponse
+// @Failure      401      {object}  response.ErrorResponse
+// @Failure      422      {object}  response.ErrorResponse
+// @Router       /auth/me/password [put]
 func (h *AuthHandler) ChangePassword(c fiber.Ctx) error {
 	userID, err := contextutil.GetUserID(c)
 	if err != nil {
