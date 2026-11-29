@@ -100,11 +100,10 @@ definitions:
         example: false
         type: boolean
     type: object
-  response.Meta:
+  response.PaginatedMeta:
     properties:
       pagination:
         $ref: '#/definitions/response.PaginationMeta'
-      summary: {}
     type: object
   response.PaginatedResponse:
     properties:
@@ -113,7 +112,7 @@ definitions:
         example: items retrieved successfully
         type: string
       meta:
-        $ref: '#/definitions/response.Meta'
+        $ref: '#/definitions/response.PaginatedMeta'
       success:
         example: true
         type: boolean
@@ -164,7 +163,7 @@ info:
   license:
     name: Proprietary
   title: Made Printing ERP & POS API
-  version: "1.0.1"
+  version: "1.0.2"
 paths:
   /users:
     get:
