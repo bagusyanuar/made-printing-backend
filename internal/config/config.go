@@ -44,6 +44,7 @@ type Config struct {
 
 	// OpenTelemetry (OpenObserve via OTLP)
 	OTelEnabled         bool    `mapstructure:"OTEL_ENABLED"`
+	OTelLogPayload      bool    `mapstructure:"OTEL_LOG_PAYLOAD"`
 	OTelServiceName     string  `mapstructure:"OTEL_SERVICE_NAME"`
 	OTelEndpoint        string  `mapstructure:"OTEL_EXPORTER_OTLP_ENDPOINT"`
 	OTelOrg             string  `mapstructure:"OTEL_ORG"`
