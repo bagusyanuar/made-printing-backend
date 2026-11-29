@@ -49,6 +49,7 @@ func main() {
 	tasks := []seederTask{
 		{name: "users", run: seedUsers},
 		{name: "rbac", run: seedRBAC},
+		{name: "customer_levels", run: seedCustomerLevels},
 	}
 
 	selected := parseSelectedSeeders(*onlyFlag)
