@@ -61,3 +61,13 @@ Use consistent, lowercase English messages across all modules:
 *   **Update (`PUT /<resources>/:id`):** `"<resource> updated successfully"`
 *   **Action / Sub-resource update (`PATCH /<resources>/:id/<action>`):** `"<resource> <action> updated successfully"` (e.g. `"user status updated successfully"`)
 *   **Delete (`DELETE /<resources>/:id`):** `"<resource> deleted successfully"`
+
+## 5. OpenAPI / Swagger Schema Helpers
+
+For Swagger annotations (`@Success` / `@Failure`), use the schema helpers in `pkg/response/swagger.go` instead of `response.Envelope` directly so generated examples match runtime `omitempty` output:
+
+*   `response.SuccessResponse` (`success`, `message`, `data`): Single-item or empty success responses.
+*   `response.PaginatedResponse` (`success`, `message`, `data`, `meta`): Paginated list and lookup responses.
+*   `response.ErrorResponse` (`success`, `error`): Error responses.
+
+Run `make swag` after updating handler annotations or DTOs to regenerate per-domain specs (`docs/api/<module>/`) and auto-bump `internal/modules/<module>/VERSION` on spec changes.

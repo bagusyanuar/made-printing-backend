@@ -45,6 +45,7 @@ Create `<entity>_dto.go` and `<entity>_handler.go`:
   3. Call usecase with `c.Context()`.
   4. Map domain errors to proper HTTP status codes via `response.Fail`.
   5. Return via `response.Success` or `response.SuccessWithMeta`.
+- Add Swagger annotations on each handler (`response.SuccessResponse`, `response.PaginatedResponse`, `response.ErrorResponse`) with `@Tags <domain>` and run `make swag` to generate `docs/api/<domain>/` and initialize/sync `internal/modules/<domain>/VERSION`.
 - Register `/lookup` **before** `/:id`, and attach explicit `middleware.RequirePermission(...)` on protected endpoints.
 
 ### 5. Module Wiring (`internal/modules/<domain>/module.go`)
