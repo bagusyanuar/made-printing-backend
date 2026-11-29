@@ -184,3 +184,111 @@ func TestOTelMiddleware(t *testing.T) {
 	assert.Equal(t, "/orders/:id", logEntry["path"])
 	assert.Equal(t, float64(http.StatusOK), logEntry["status_code"])
 }
+
+func TestOTelPayloadLogging_SanitizationAndModes(t *testing.T) {
+	var logBuf bytes.Buffer
+	log := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelInfo}))
+
+	// 1. Production mode (LogAllPayloads: false) -> 200 OK omits body, 422 logs sanitized body
+	prodApp := fiber.New()
+	prodApp.Use(middleware.OTelWithOptions("made-printing-prod", log, middleware.OTelOptions{LogAllPayloads: false}))
+	prodApp.Post("/login", func(c fiber.Ctx) error {
+		return c.SendStatus(http.StatusOK)
+	})
+	prodApp.Post("/orders", func(c fiber.Ctx) error {
+		return c.SendStatus(http.StatusUnprocessableEntity)
+	})
+
+	req := httptest.NewRequest(http.MethodPost, "/login?token=secret-123&mode=pos", bytes.NewBufferString(`{"email":"a@b.com","password":"my-password"}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := prodApp.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+
+	var okEntry map[string]any
+	require.NoError(t, json.Unmarshal(bytes.TrimSpace(logBuf.Bytes()), &okEntry))
+	assert.NotContains(t, okEntry, "request_body")
+	assert.Contains(t, okEntry["query"], "mode=pos")
+	assert.Contains(t, okEntry["query"], "%5BREDACTED%5D")
+	assert.NotContains(t, okEntry["query"], "secret-123")
+
+	logBuf.Reset()
+	req = httptest.NewRequest(http.MethodPost, "/orders", bytes.NewBufferString(`{"name":"Banner","pin":"9999"}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err = prodApp.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode)
+
+	var errEntry map[string]any
+	require.NoError(t, json.Unmarshal(bytes.TrimSpace(logBuf.Bytes()), &errEntry))
+	assert.Contains(t, errEntry["request_body"], `"name":"Banner"`)
+	assert.Contains(t, errEntry["request_body"], `"pin":"[REDACTED]"`)
+	assert.NotContains(t, errEntry["request_body"], "9999")
+
+	// 2. Dev/staging mode (LogAllPayloads: true) -> 200 OK logs sanitized body
+	logBuf.Reset()
+	devApp := fiber.New()
+	devApp.Use(middleware.OTelWithOptions("made-printing-dev", log, middleware.OTelOptions{LogAllPayloads: true}))
+	devApp.Post("/users", func(c fiber.Ctx) error {
+		return c.SendStatus(http.StatusCreated)
+	})
+
+	req = httptest.NewRequest(http.MethodPost, "/users", bytes.NewBufferString(`{"name":"Budi","password":"123"}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err = devApp.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusCreated, resp.StatusCode)
+
+	var devEntry map[string]any
+	require.NoError(t, json.Unmarshal(bytes.TrimSpace(logBuf.Bytes()), &devEntry))
+	assert.Contains(t, devEntry["request_body"], `"name":"Budi"`)
+	assert.Contains(t, devEntry["request_body"], `"password":"[REDACTED]"`)
+}
+
+func TestOTelAuthSpanEnrichment(t *testing.T) {
+	spanRecorder := tracetest.NewSpanRecorder()
+	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spanRecorder))
+	prevTP := otel.GetTracerProvider()
+	otel.SetTracerProvider(tp)
+	defer otel.SetTracerProvider(prevTP)
+
+	priv, pub, err := jwt.GenerateRSAKeyPair(2048)
+	require.NoError(t, err)
+	jwtMgr := jwt.NewRSAManager(priv, pub, "test", "test")
+	token, err := jwtMgr.GenerateToken(jwt.TokenPayload{
+		UserID:   "user-123",
+		Role:     "CASHIER",
+		Duration: time.Hour,
+	})
+	require.NoError(t, err)
+
+	var logBuf bytes.Buffer
+	log := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelInfo}))
+
+	app := fiber.New()
+	app.Use(middleware.OTel("made-printing-test", log))
+	app.Get("/me", middleware.Auth(jwtMgr), func(c fiber.Ctx) error {
+		return c.SendStatus(http.StatusOK)
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/me", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := app.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+
+	endedSpans := spanRecorder.Ended()
+	require.Len(t, endedSpans, 1)
+
+	attrMap := make(map[string]string)
+	for _, attr := range endedSpans[0].Attributes() {
+		attrMap[string(attr.Key)] = attr.Value.AsString()
+	}
+	assert.Equal(t, "user-123", attrMap["enduser.id"])
+	assert.Equal(t, "CASHIER", attrMap["enduser.role"])
+
+	var logEntry map[string]any
+	require.NoError(t, json.Unmarshal(bytes.TrimSpace(logBuf.Bytes()), &logEntry))
+	assert.Equal(t, "user-123", logEntry["user_id"])
+	assert.Equal(t, "CASHIER", logEntry["user_role"])
+}

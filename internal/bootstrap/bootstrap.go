@@ -51,7 +51,9 @@ func SetupApp(cfg *config.Config, db *gorm.DB, log *slog.Logger) (*fiber.App, er
 
 	app.Use(recover.New())
 	if cfg.OTelEnabled {
-		app.Use(middleware.OTel(cfg.OTelServiceName, log))
+		app.Use(middleware.OTelWithOptions(cfg.OTelServiceName, log, middleware.OTelOptions{
+			LogAllPayloads: !cfg.IsProduction() || cfg.OTelLogPayload,
+		}))
 	}
 	app.Use(middleware.CORS(cfg.CORSAllowedOrigins))
 

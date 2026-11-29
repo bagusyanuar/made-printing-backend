@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/bagusyanuar/made-printing-backend/pkg/contextutil"
 	"github.com/bagusyanuar/made-printing-backend/pkg/jwt"
@@ -47,6 +49,16 @@ func Auth(manager *jwt.Manager) fiber.Handler {
 			contextutil.SetUserEmail(c, claims.Email)
 		}
 		c.Locals("claims", claims)
+
+		if span := trace.SpanFromContext(c.Context()); span.SpanContext().IsValid() {
+			attrs := []attribute.KeyValue{
+				attribute.String("enduser.id", claims.UserID),
+			}
+			if claims.Role != "" {
+				attrs = append(attrs, attribute.String("enduser.role", claims.Role))
+			}
+			span.SetAttributes(attrs...)
+		}
 
 		return c.Next()
 	}
