@@ -1,0 +1,590 @@
+basePath: /api/v1
+definitions:
+  delivery.CreateCategoryRequest:
+    properties:
+      id:
+        type: string
+      is_production:
+        type: boolean
+      name:
+        maxLength: 255
+        minLength: 2
+        type: string
+      sequence:
+        minimum: 1
+        type: integer
+      spk_category_id:
+        type: string
+    required:
+    - name
+    type: object
+  delivery.ReorderCategoriesRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/delivery.ReorderItemRequest'
+        minItems: 1
+        type: array
+    required:
+    - items
+    type: object
+  delivery.ReorderItemRequest:
+    properties:
+      id:
+        type: string
+      sequence:
+        minimum: 1
+        type: integer
+    required:
+    - id
+    type: object
+  delivery.SetCategorySequenceRequest:
+    properties:
+      sequence:
+        minimum: 1
+        type: integer
+    type: object
+  delivery.SetSPKCategoryRequest:
+    properties:
+      spk_category_id:
+        type: string
+    type: object
+  delivery.UpdateCategoryRequest:
+    properties:
+      is_production:
+        type: boolean
+      name:
+        maxLength: 255
+        minLength: 2
+        type: string
+      sequence:
+        minimum: 1
+        type: integer
+      spk_category_id:
+        type: string
+    type: object
+  domain.CategoryLookup:
+    properties:
+      id:
+        type: string
+      is_production:
+        type: boolean
+      name:
+        type: string
+      sequence:
+        type: integer
+      spk_category_id:
+        type: string
+    type: object
+  response.Error:
+    properties:
+      code:
+        type: string
+      details: {}
+      message:
+        type: string
+    type: object
+  response.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/response.Error'
+      success:
+        example: false
+        type: boolean
+    type: object
+  response.PaginatedMeta:
+    properties:
+      pagination:
+        $ref: '#/definitions/response.PaginationMeta'
+    type: object
+  response.PaginatedResponse:
+    properties:
+      data: {}
+      message:
+        example: items retrieved successfully
+        type: string
+      meta:
+        $ref: '#/definitions/response.PaginatedMeta'
+      success:
+        example: true
+        type: boolean
+    type: object
+  response.PaginationMeta:
+    properties:
+      page:
+        type: integer
+      per_page:
+        type: integer
+      total_data:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  response.SuccessResponse:
+    properties:
+      data: {}
+      message:
+        example: operation completed successfully
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  usecase.CategoryResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      is_production:
+        type: boolean
+      name:
+        type: string
+      sequence:
+        type: integer
+      spk_category_id:
+        type: string
+      updated_at:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: Digital Printing ERP & Offline-First POS Backend built with Go, Fiber
+    v3, GORM, OpenTelemetry, and PowerSync.
+  license:
+    name: Proprietary
+  title: Made Printing ERP & POS API
+  version: "1.0.3"
+paths:
+  /categories:
+    get:
+      description: Get a paginated list of product categories ordered by sequence
+        and name
+      parameters:
+      - default: 1
+        description: Page number (default 1)
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page (default 20, max 100)
+        in: query
+        name: per_page
+        type: integer
+      - description: Filter by production flag (true/false)
+        in: query
+        name: is_production
+        type: boolean
+      - description: Search by category name
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.PaginatedResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/usecase.CategoryResponse'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List categories
+      tags:
+      - categories
+    post:
+      consumes:
+      - application/json
+      description: Create a new product category
+      parameters:
+      - description: Create Category Payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/delivery.CreateCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/usecase.CategoryResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create category
+      tags:
+      - categories
+  /categories/{id}:
+    delete:
+      description: Soft-delete a product category by UUID
+      parameters:
+      - description: Category UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.SuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete category
+      tags:
+      - categories
+    get:
+      description: Get details of a product category by UUID
+      parameters:
+      - description: Category UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/usecase.CategoryResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get category by ID
+      tags:
+      - categories
+    put:
+      consumes:
+      - application/json
+      description: Modify an existing product category
+      parameters:
+      - description: Category UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update Category Payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/delivery.UpdateCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/usecase.CategoryResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update category
+      tags:
+      - categories
+  /categories/{id}/sequence:
+    patch:
+      consumes:
+      - application/json
+      description: Move a category to a target sequence and auto-shift surrounding
+        categories atomically
+      parameters:
+      - description: Category UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Target Sequence Payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/delivery.SetCategorySequenceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/usecase.CategoryResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Move category sequence
+      tags:
+      - categories
+  /categories/{id}/spk-category:
+    patch:
+      consumes:
+      - application/json
+      description: Set or clear spk_category_id for SPK grouping
+      parameters:
+      - description: Category UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: SPK Category Payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/delivery.SetSPKCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/usecase.CategoryResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Set SPK parent category
+      tags:
+      - categories
+  /categories/lookup:
+    get:
+      description: Get lightweight category references ordered by master sequence
+        and name for UI dropdowns
+      parameters:
+      - default: 1
+        description: Page number (default 1)
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page (default 20, max 100)
+        in: query
+        name: per_page
+        type: integer
+      - description: Filter by production flag (true/false)
+        in: query
+        name: is_production
+        type: boolean
+      - description: Search by category name
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.PaginatedResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.CategoryLookup'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Category lookup
+      tags:
+      - categories
+  /categories/reorder:
+    put:
+      consumes:
+      - application/json
+      description: Bulk update sequence order of categories in a single atomic transaction
+      parameters:
+      - description: Reorder Payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/delivery.ReorderCategoriesRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.SuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Reorder categories
+      tags:
+      - categories
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and your JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
