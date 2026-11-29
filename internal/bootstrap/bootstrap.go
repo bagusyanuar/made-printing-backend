@@ -21,6 +21,7 @@ import (
 	"github.com/bagusyanuar/made-printing-backend/internal/config"
 	"github.com/bagusyanuar/made-printing-backend/internal/middleware"
 	authmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/auth"
+	rbacmodule "github.com/bagusyanuar/made-printing-backend/internal/modules/rbac"
 	usermodule "github.com/bagusyanuar/made-printing-backend/internal/modules/user"
 	"github.com/bagusyanuar/made-printing-backend/pkg/jwt"
 	"github.com/bagusyanuar/made-printing-backend/pkg/limiter"
@@ -101,7 +102,8 @@ func SetupApp(cfg *config.Config, db *gorm.DB, log *slog.Logger) (*fiber.App, er
 		rateLimiter := limiter.NewMemoryRateLimiter()
 
 		authmodule.Register(v1, db, jwtManager, rateLimiter, cfg, log)
-		usermodule.Register(v1, db, jwtManager, txManager, log)
+		rbacCache := rbacmodule.Register(v1, db, jwtManager, txManager, log)
+		usermodule.Register(v1, db, jwtManager, txManager, rbacCache, log)
 	}
 
 	return app, nil
