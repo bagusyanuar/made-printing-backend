@@ -118,12 +118,11 @@
             },
             "type": "object"
         },
-        "response.Meta": {
+        "response.PaginatedMeta": {
             "properties": {
                 "pagination": {
                     "$ref": "#/definitions/response.PaginationMeta"
-                },
-                "summary": {}
+                }
             },
             "type": "object"
         },
@@ -135,7 +134,7 @@
                     "type": "string"
                 },
                 "meta": {
-                    "$ref": "#/definitions/response.Meta"
+                    "$ref": "#/definitions/response.PaginatedMeta"
                 },
                 "success": {
                     "example": true,
@@ -302,7 +301,7 @@
             "name": "Proprietary"
         },
         "title": "Made Printing ERP \u0026 POS API",
-        "version": "1.0.0"
+        "version": "1.0.1"
     },
     "paths": {
         "/rbac/permissions": {
