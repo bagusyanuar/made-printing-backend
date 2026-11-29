@@ -41,6 +41,12 @@ var permissionCatalog = []seedPermissionSpec{
 	// RBAC module
 	{Module: "rbac", Code: "rbac:read", Name: "View Roles & Permissions", Description: "View roles, permission catalog, and user role assignments"},
 	{Module: "rbac", Code: "rbac:manage", Name: "Manage Roles & Permissions", Description: "Create/edit/delete custom roles, sync role permission checklists, and assign roles to users"},
+
+	// Categories module
+	{Module: "categories", Code: "categories:read", Name: "View Categories", Description: "View product categories and SPK category grouping"},
+	{Module: "categories", Code: "categories:create", Name: "Create Categories", Description: "Create new product categories"},
+	{Module: "categories", Code: "categories:update", Name: "Update Categories", Description: "Edit categories, reorder sequence, and set SPK parent category"},
+	{Module: "categories", Code: "categories:delete", Name: "Delete Categories", Description: "Soft-delete product categories"},
 }
 
 var defaultRoles = []seedRoleSpec{
@@ -56,7 +62,11 @@ var defaultRoles = []seedRoleSpec{
 		Name:        "Administrator",
 		Description: "Master data and user management administrator",
 		IsSystem:    true,
-		Permissions: []string{"users:read", "users:create", "users:update", "users:delete", "rbac:read"},
+		Permissions: []string{
+			"users:read", "users:create", "users:update", "users:delete",
+			"rbac:read",
+			"categories:read", "categories:create", "categories:update", "categories:delete",
+		},
 	},
 	{
 		Code:        "FINANCE",
