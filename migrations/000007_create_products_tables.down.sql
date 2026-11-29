@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS price_tiers CASCADE;
+DROP TABLE IF EXISTS product_attribute_values CASCADE;
+DROP TABLE IF EXISTS product_variants CASCADE;
+DROP TABLE IF EXISTS products CASCADE;
