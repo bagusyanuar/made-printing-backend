@@ -105,7 +105,7 @@ func setupHandlerApp(t *testing.T, uc usecase.UserUsecase) (*fiber.App, string) 
 
 	app := fiber.New()
 	v1 := app.Group("/api/v1")
-	delivery.RegisterUserRoutes(v1, uc, jwtManager, slog.New(slog.DiscardHandler))
+	delivery.RegisterUserRoutes(v1, uc, jwtManager, nil, slog.New(slog.DiscardHandler))
 	return app, token
 }
 

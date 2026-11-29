@@ -23,21 +23,34 @@ type UserHandler struct {
 }
 
 // RegisterUserRoutes mounts protected user endpoints to the Fiber router.
-func RegisterUserRoutes(router fiber.Router, uc usecase.UserUsecase, jwtManager *jwt.Manager, log *slog.Logger) *UserHandler {
+func RegisterUserRoutes(
+	router fiber.Router,
+	uc usecase.UserUsecase,
+	jwtManager *jwt.Manager,
+	checker middleware.PermissionChecker,
+	log *slog.Logger,
+) *UserHandler {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
 	h := &UserHandler{uc: uc, log: log}
 
+	guard := func(perm string) fiber.Handler {
+		if checker == nil {
+			return func(c fiber.Ctx) error { return c.Next() }
+		}
+		return middleware.RequirePermission(checker, perm)
+	}
+
 	userGroup := router.Group("/users", middleware.Auth(jwtManager))
-	userGroup.Get("", h.List)
+	userGroup.Get("", guard("users:read"), h.List)
 	userGroup.Get("/lookup", h.GetLookup)
-	userGroup.Post("", h.Create)
-	userGroup.Get("/:id", h.GetByID)
-	userGroup.Put("/:id", h.Update)
-	userGroup.Patch("/:id/status", h.UpdateStatus)
-	userGroup.Put("/:id/password", h.ChangePassword)
-	userGroup.Delete("/:id", h.Delete)
+	userGroup.Post("", guard("users:create"), h.Create)
+	userGroup.Get("/:id", guard("users:read"), h.GetByID)
+	userGroup.Put("/:id", guard("users:update"), h.Update)
+	userGroup.Patch("/:id/status", guard("users:update"), h.UpdateStatus)
+	userGroup.Put("/:id/password", guard("users:update"), h.ChangePassword)
+	userGroup.Delete("/:id", guard("users:delete"), h.Delete)
 
 	return h
 }
