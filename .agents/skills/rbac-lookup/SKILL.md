@@ -97,10 +97,22 @@ userGroup.Get("/:id", middleware.RequirePermission(rbacCache, "users:read"), h.G
 
 ---
 
-## 4. RBAC & Lookup Checklist
+## 4. Registering Permissions on New Features or Enhancements
+
+Whenever a new module or sensitive sub-feature is added (e.g., `orders:cancel`, `orders:refund`, `orders:approve_discount`):
+1. Add the `<module>:<action>` permission entry (with module/group, label, and description) to the idempotent RBAC seeder in `cmd/seed/`.
+2. Protect the route with `middleware.RequirePermission(rbacCache, "<module>:<action>")`.
+3. Run `make seed` so the permission catalog in DB and `OWNER` role are updated without duplicating existing rows.
+
+Do **not** register permissions for `/lookup` routes or self-service `/auth/me*` routes.
+
+---
+
+## 5. RBAC & Lookup Checklist
 
 - [ ] Is the endpoint purely for UI selection? Use `GET /<resources>/lookup`.
 - [ ] Is the response free from sensitive fields (passwords, PINs, emails, phone, cost/margin)?
 - [ ] Does the query filter active records (`status = 'ACTIVE'` / `is_active = true`) by default?
 - [ ] Is `/lookup` registered **before** `/:id` in Fiber?
 - [ ] Are sensitive CRUD/action endpoints protected with explicit `RequirePermission(...)` checks?
+- [ ] Are all new feature/sub-feature permissions registered in the idempotent RBAC seeder (`cmd/seed/`) and synced via `make seed`?

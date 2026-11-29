@@ -30,6 +30,13 @@ Typical operational roles in `made-printing-backend`:
 **Explicit Permission Middleware:**
 *   Protect sensitive endpoints using explicit permission checks per route (e.g., `middleware.RequirePermission(rbacCache, "orders:pay")`, `middleware.RequirePermission(rbacCache, "orders:refund")`) rather than guessing permissions from URL path segments.
 
+**Permission Registration & Seeder Sync (Mandatory on New Features / Enhancements):**
+*   Whenever adding a new module, endpoint, or sensitive sub-feature (e.g., `orders:cancel`, `orders:refund`, `orders:discount`, `cashflows:export`):
+    1. Register the permission (`<module>:<action>`, module group, human-readable label, and description) in the RBAC permission catalog/seeder (`cmd/seed/`).
+    2. Attach `middleware.RequirePermission(rbacCache, "<module>:<action>")` to the corresponding Fiber route.
+    3. Keep the RBAC seeder **idempotent** (`ON CONFLICT` / upsert) and run `make seed` so new permissions appear in the UI role checklist and are automatically granted to `OWNER`.
+*   **Do NOT** register separate permissions for lightweight `/lookup` endpoints (protected by `middleware.Auth` only) or self-service `/auth/me*` endpoints.
+
 ---
 
 ## 3. Lookup Endpoint Contract & Security Rules

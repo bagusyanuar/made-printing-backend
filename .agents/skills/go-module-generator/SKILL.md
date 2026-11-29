@@ -53,3 +53,9 @@ Expose a self-contained registration function (e.g., `Register(router fiber.Rout
 
 ### 6. Layer 5: Database Migration (`migrations/`)
 Create SQL migration (`make migrate-create name=create_<entities>_table`) matching `<Entity>Model` with `UUID` primary key, indexes, and PowerSync publication update if synced.
+
+### 7. RBAC Permission Registration & Seeder (`cmd/seed/`)
+For every new module or sensitive sub-feature (e.g., `orders:cancel`, `orders:refund`):
+- Register `<module>:<action>` permissions in the idempotent RBAC permission seeder (`cmd/seed/`).
+- Protect the new endpoints with `middleware.RequirePermission(rbacCache, "<module>:<action>")` (leaving `/lookup` on `middleware.Auth` only).
+- Run `make seed` to sync the new permissions into the database and `OWNER` role.
